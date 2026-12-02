@@ -13,6 +13,7 @@ const TOOLS: Item[] = [
   { href: '#/settings', icon: 'gear', title: 'nav.settings', desc: 'more.settings' },
 ];
 const GUIDES: Item[] = [
+  { href: '#/search', icon: 'search', title: 'nav.search', desc: 'more.search' },
   { href: '#/candles', icon: 'logo', title: 'nav.candles', desc: 'more.candles' },
   { href: '#/intraday', icon: 'radar', title: 'nav.intraday', desc: 'more.intraday' },
   { href: '#/fno', icon: 'curve', title: 'nav.fno', desc: 'more.fno' },

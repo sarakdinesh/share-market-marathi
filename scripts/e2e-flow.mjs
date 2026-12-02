@@ -254,6 +254,17 @@ check(/share-bazar-shala-backup-\d{4}-\d{2}-\d{2}\.json/.test(dl.suggestedFilena
 await page.goto(`${BASE}#/settings`);
 await page.getByRole('heading', { name: 'धोका-रक्षकाच्या मर्यादा' }).first().waitFor();
 
+// शेअर शोध: separate search option in the top bar, full study of one share
+await page.goto(`${BASE}#/`);
+await page.getByRole('link', { name: 'शेअर शोधा' }).first().click();
+await page.getByLabel('शेअरचे NSE नाव (Symbol)').fill('konk');
+await page.getByRole('button', { name: 'KONKANSTEEL' }).click();
+await page.getByRole('heading', { name: 'उद्या Intraday करावा का?' }).waitFor();
+const anText = await audit('31-search');
+check(anText.includes('Support आणि Resistance') && anText.includes('रोजची सरासरी हालचाल (ATR)') && anText.includes('ही खरेदी-विक्रीची शिफारस नाही'), 'search: full analysis with an honest note');
+await page.goto(`${BASE}#/search?s=NOPE`);
+await page.getByText('"NOPE" नावाचा शेअर सापडला नाही').waitFor();
+
 // Candle शाळा: basics, one pattern per page with a real chart and last year's result
 await page.goto(`${BASE}#/candles`);
 await page.getByRole('heading', { name: 'नियम 1: आधी Trend पाहा' }).waitFor();

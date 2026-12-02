@@ -29,6 +29,7 @@ export function nseIndexUrl(date: string): string {
   return `https://nsearchives.nseindia.com/content/indices/ind_close_all_${d}${m}${y}.csv`;
 }
 export const NIFTY50_LIST_URL = 'https://nsearchives.nseindia.com/content/indices/ind_nifty50list.csv';
+export const NIFTY_NEXT50_LIST_URL = 'https://nsearchives.nseindia.com/content/indices/ind_niftynext50list.csv';
 
 const num = (s: string | undefined) => {
   const v = Number(String(s ?? '').replace(/,/g, '').trim());

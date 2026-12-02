@@ -10,6 +10,13 @@ import './styles.css';
 
 setLocale('mr-IN');
 
+// Offline support and "Add to Home screen" (only in the built app, not while developing).
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => undefined);
+  });
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <StoreProvider>

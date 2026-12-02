@@ -4,6 +4,8 @@ import { clearMarketData, loadLocal, loadMarketData, mergeMarketData, saveLocal,
 import { DEFAULT_COSTS, STRATEGY_TEMPLATES, type Costs, type Strategy } from './lib/strategy';
 import type { JournalEntry } from './lib/journal';
 import { autoCloseTrades } from './lib/paperAuto';
+import { proveAll, type Proof, type ProofRule } from './lib/proof';
+import { relativeStrength } from './lib/today';
 import { scanAll, type SetupResult } from './lib/setups';
 import type { LocaleId } from './i18n';
 import { eodToDatasets, isPublishedSource, summarize, type PublishedEod, type PublishedSummary } from './lib/bhavcopy';
@@ -38,6 +40,10 @@ interface Store {
   published: PublishedState;
   /** practice trades closed automatically since the app opened */
   autoClosed: number;
+  /** last year's result of each daily setup rule on the loaded stocks */
+  proofs: Partial<Record<ProofRule, Proof>>;
+  /** 3-month Relative Strength vs NIFTY, strongest first */
+  strength: { symbol: string; rs: number; ret: number }[];
   setups: SetupResult[];
   now: number;
   settings: Settings;
@@ -134,6 +140,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const setups = useMemo(() => scanAll(data, { now, lotSizes: settings.lotSizes }), [data, now, settings.lotSizes]);
+  const proofs = useMemo(() => proveAll(data, settings.costs), [data, settings.costs]);
+  const strength = useMemo(() => relativeStrength(data), [data]);
 
   const addData = useCallback(
     async (d: MarketData) => {
@@ -184,6 +192,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     data,
     published,
     autoClosed,
+    proofs,
+    strength,
     setups,
     now,
     settings,

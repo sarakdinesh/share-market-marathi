@@ -7,15 +7,18 @@ import { isPublishedSource } from '../lib/bhavcopy';
 import { marketMood, todayPicks, watchList, type Pick } from '../lib/today';
 import { PublishedCard } from '../components/PublishedCard';
 import { PathCard } from '../components/PathCard';
+import { InstallCard } from '../components/InstallCard';
 import type { JournalEntry } from '../lib/journal';
 import { ruleName } from './Setups';
 
 /** "आज": market mood, sized trade ideas from today's setups, and the learning path. */
 export function Home() {
-  const { setups, data, now, settings, journal, saveJournal, published, autoClosed } = useStore();
+  const { setups, data, now, settings, journal, saveJournal, published, autoClosed, proofs, strength } = useStore();
   const { capital, riskPct } = settings.costs;
   const mood = marketMood(data);
-  const picks = todayPicks(setups, settings.costs);
+  const rsMap = new Map(strength.map((x) => [x.symbol, x.rs]));
+  const picks = todayPicks(setups, settings.costs, 5, { proofs, rs: rsMap });
+  const strongest = strength.slice(0, 5);
   const watch = watchList(setups);
   const stale = data.datasets.filter((d) => !isPublishedSource(d.source)).map((d) => datasetFreshness(d, now)).filter((f) => f.stale);
   const noData = data.datasets.length === 0 && published.status !== 'loading';
@@ -78,6 +81,16 @@ export function Home() {
               <span className="small muted">{ruleName(p.setup.rule)}</span>
               {p.confirmsTotal > 0 && <span className={`chip ${p.confirmsOk === p.confirmsTotal ? 'ok' : ''}`}>{t('today.pick.confirms', { ok: p.confirmsOk, total: p.confirmsTotal })}</span>}
             </div>
+            <div className="row wrap chips">
+              {p.proof && p.proof.trades > 0 && (
+                <a href="#/proof" className={`chip ${p.proof.verdict === 'weak' ? 'warn' : p.proof.verdict === 'works' ? 'ok' : ''}`}>
+                  {p.proof.verdict === 'weak' ? t('proof.chip.weak') : t('proof.chip', { r: p.proof.avgR, n: p.proof.trades })}
+                </a>
+              )}
+              {p.rs != null && (
+                <span className={`chip ${p.rs >= 0 ? 'ok' : ''}`}>{t('rs.chip', { rs: Math.abs(p.rs), dir: t(p.rs >= 0 ? 'rs.stronger' : 'rs.weaker') })}</span>
+              )}
+            </div>
             <p className="pick-levels">{t('today.pick.levels', { entry: p.entry, stop: p.stop, target: p.target })}</p>
             <p className="small"><b>{t('today.pick.size', { qty: p.qty, need: p.capitalNeeded })}</b></p>
             <p className="small">{t('today.pick.risk', { risk: p.riskRs, reward: p.rewardRs, rr: p.rr })}</p>
@@ -111,7 +124,28 @@ export function Home() {
         </ul>
       </section>
 
+      {strongest.length > 0 && (
+        <section className="card">
+          <h2>{t('rs.title')}</h2>
+          <ul className="mini-list">
+            {strongest.map((x) => (
+              <li key={x.symbol} className="rs-row">
+                <b className="mono">{x.symbol}</b>
+                <span className="small">{t('rs.line', { ret: x.ret, rs: x.rs })}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="small muted">{t('rs.why')}</p>
+        </section>
+      )}
+
+      <a className="card accent-card drill-cta" href="#/proof">
+        <b>{t('nav.proof')}</b>
+        <span className="small">{t('proof.sub')}</span>
+      </a>
+
       <PathCard />
+      <InstallCard />
       <PublishedCard />
       <p className="disclaimer-line">{t('common.disclaimerShort')}</p>
     </div>

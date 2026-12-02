@@ -4,6 +4,7 @@ import { useStore } from '../store';
 import { Field, Notice, NumInput, PageHeader } from '../components/ui';
 import type { Costs } from '../lib/strategy';
 import { PublishedCard } from '../components/PublishedCard';
+import { InstallCard } from '../components/InstallCard';
 
 export function SettingsPage() {
   const { settings, updateSettings, clearAll, saveJournal } = useStore();
@@ -78,6 +79,7 @@ export function SettingsPage() {
         )}
         <button className="btn ghost" onClick={() => updateSettings({ onboarded: false })}>{t('set.replayOnboarding')}</button>
       </section>
+      <InstallCard />
       <PublishedCard details />
       <section className="card">
         <h2>{t('set.about')}</h2>

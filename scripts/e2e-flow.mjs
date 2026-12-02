@@ -39,7 +39,7 @@ const check = (cond, msg) => {
 };
 
 const browser = await chromium.launch();
-const ctx = await browser.newContext({ ...devices['iPhone 13'], locale: 'en-US', timezoneId: 'America/New_York', acceptDownloads: true });
+const ctx = await browser.newContext({ ...devices['iPhone 13'], locale: 'en-US', timezoneId: 'America/New_York', acceptDownloads: true, serviceWorkers: 'block' });
 const page = await ctx.newPage();
 const consoleErrors = [];
 page.on('console', (m) => m.type() === 'error' && consoleErrors.push(m.text()));
@@ -178,7 +178,7 @@ await audit('12-journal');
 await page.goto(`${BASE}#/`);
 await page.locator('.eod-card').waitFor();
 const eodHome = await audit('15-home-nse-data');
-check(/पर्यंतचा दैनिक डेटा: NIFTY 50 मधील 2 शेअर्स/.test(eodHome), 'nse data: Home shows the data date and stock count in Marathi');
+check(/पर्यंतचा दैनिक डेटा: NIFTY 50 आणि NIFTY Next 50 मधील 2 शेअर्स/.test(eodHome), 'nse data: Home shows the data date and stock count in Marathi');
 await page.goto(`${BASE}#/setups`);
 const eodSetups = await page.evaluate(() => document.body.innerText);
 check(eodSetups.includes('KONKANSTEEL') && !/KONKANSTEEL[^\n]*15 मिनिट/.test(eodSetups), 'nse data: daily setups run on published stocks');
@@ -214,6 +214,38 @@ check(sizeText.includes('100 शेअर्स घ्या'), 'size: ₹1,00,0
 await page.goto(`${BASE}#/more`);
 const moreText = await audit('21-more');
 check(moreText.includes('प्रगत (जास्त धोका)') && moreText.includes('10 पैकी 9'), 'more: Options under Advanced with the risk note');
+
+// Setup proof, Relative Strength, weekly review
+await page.goto(`${BASE}#/`);
+await page.locator('.pick').first().waitFor();
+const tText = await page.evaluate(() => document.body.innerText);
+check(tText.includes('सर्वात मजबूत शेअर्स (3 महिने)') && /NIFTY पेक्षा [\d.]+% (मजबूत|कमकुवत)/.test(tText), 'today: Relative Strength list and chips');
+await page.goto(`${BASE}#/proof`);
+await page.locator('.proof').first().waitFor();
+const proofText = await audit('22-proof');
+check(/शेअर्स, \d+ व्यवहार, यश/.test(proofText) && proofText.includes('Brokerage, शुल्क आणि Slippage वजा केले'), 'proof: each setup tested on past data after costs');
+await page.goto(`${BASE}#/journal`);
+await page.getByRole('heading', { name: 'आठवड्याचा आढावा' }).waitFor();
+const rvText = await audit('23-review');
+check(rvText.includes('पुढच्या आठवड्यात यावर लक्ष द्या'), 'practice: weekly review with a focus for next week');
+
+// Installable app: manifest, icons and offline service worker (separate context, service workers allowed)
+{
+  const c2 = await browser.newContext({ ...devices['iPhone 13'] });
+  const p2 = await c2.newPage();
+  await p2.goto(BASE);
+  const man = await p2.evaluate(async () => {
+    const link = document.querySelector('link[rel=manifest]');
+    const r = await fetch(link.href);
+    const j = await r.json();
+    const icon = await fetch(new URL(j.icons[1].src, link.href));
+    const reg = await navigator.serviceWorker.ready.then((x) => !!x.active).catch(() => false);
+    return { ok: r.ok, name: j.name, display: j.display, icon: icon.ok, reg };
+  });
+  check(man.ok && man.name === 'शेअर बाजार शाळा' && man.display === 'standalone' && man.icon, 'install: manifest with Marathi name and icons');
+  check(man.reg, 'install: offline service worker active');
+  await c2.close();
+}
 
 // Candlestick patterns: every pattern has a picture and Marathi reading
 await page.goto(`${BASE}#/patterns`);

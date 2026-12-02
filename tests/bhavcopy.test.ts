@@ -68,7 +68,7 @@ describe('published data status (Marathi)', () => {
     const s = publishedStatus(summary, istToMs(2026, 12, 2, 16));
     expect(s.tone).toBe('info');
     expect(s.msgs.map((m) => t(m.key, m.params)).join(' ')).toContain('18:00 ते 21:00');
-    expect(t(s.msgs[0].key, s.msgs[0].params)).toBe('1 डिसेंबर 2026 पर्यंतचा दैनिक डेटा: NIFTY 50 मधील 50 शेअर्स, शेवटची 250 सत्रे.');
+    expect(t(s.msgs[0].key, s.msgs[0].params)).toBe('1 डिसेंबर 2026 पर्यंतचा दैनिक डेटा: NIFTY 50 आणि NIFTY Next 50 मधील 50 शेअर्स, शेवटची 250 सत्रे.');
   });
 
   it('warns when sessions are missing, but not for exchange holidays', () => {

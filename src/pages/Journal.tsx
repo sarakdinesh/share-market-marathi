@@ -6,12 +6,13 @@ import { type JournalEntry, journalStats, pnl, rMultiple, rewardAmount, riskAmou
 import { go } from '../router';
 import { PathCard, usePath } from '../components/PathCard';
 import { EquityCurve } from '../components/EquityCurve';
+import { WeekReviewCard } from '../components/WeekReviewCard';
 import { equityCurve, isReal, maxDrawdown } from '../lib/readiness';
 
 const MOODS: NonNullable<JournalEntry['mood']>[] = ['calm', 'fearful', 'greedy', 'impatient'];
 
 export function JournalPage({ query }: { query: URLSearchParams }) {
-  const { journal, saveJournal, settings } = useStore();
+  const { journal, saveJournal, settings, now } = useStore();
   const prefill = query.get('new') === '1';
   const [showForm, setShowForm] = useState(prefill);
   const [closing, setClosing] = useState<string | null>(null);
@@ -41,6 +42,7 @@ export function JournalPage({ query }: { query: URLSearchParams }) {
         <Stat label={t('jr.stat.plan')} value={pct(stats.planRate, 0)} />
         <Stat label={t('pr.drawdown')} value={inr(maxDrawdown(curve))} />
       </div>
+      <WeekReviewCard entries={mine} now={now} />
       <section className="card">
         <h2>{t('pr.curve')}</h2>
         <EquityCurve points={curve} />

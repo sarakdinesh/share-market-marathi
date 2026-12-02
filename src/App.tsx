@@ -19,10 +19,11 @@ import { SettingsPage } from './pages/Settings';
 import { PatternsPage } from './pages/Patterns';
 import { PositionSizePage } from './pages/PositionSize';
 import { DrillPage } from './pages/Drill';
+import { ProofPage } from './pages/Proof';
 import { Icon } from './components/Icon';
 
 const TABS: { path: string; key: MessageKey; icon: string; match: string[] }[] = [
-  { path: '/', key: 'nav.today', icon: 'home', match: ['', 'setups'] },
+  { path: '/', key: 'nav.today', icon: 'home', match: ['', 'setups', 'proof'] },
   { path: '/journal', key: 'nav.practice', icon: 'journal', match: ['journal'] },
   { path: '/learn', key: 'nav.learn', icon: 'book', match: ['learn', 'glossary', 'patterns', 'drill'] },
   { path: '/more', key: 'nav.more', icon: 'grid', match: ['more', 'import', 'strategy', 'backtest', 'settings', 'options', 'size'] },
@@ -74,6 +75,9 @@ export function App() {
       break;
     case 'size':
       page = <PositionSizePage />;
+      break;
+    case 'proof':
+      page = <ProofPage />;
       break;
     case 'drill':
       page = <DrillPage />;

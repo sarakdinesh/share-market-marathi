@@ -6,6 +6,8 @@ import type { JournalEntry } from './lib/journal';
 import { autoCloseTrades } from './lib/paperAuto';
 import { proveAll, type Proof, type ProofRule } from './lib/proof';
 import { relativeStrength } from './lib/today';
+import { runLab, type LabResult } from './lib/lab';
+import { DEFAULT_GUARD, type GuardSettings } from './lib/riskGuard';
 import { scanAll, type SetupResult } from './lib/setups';
 import type { LocaleId } from './i18n';
 import { eodToDatasets, isPublishedSource, summarize, type PublishedEod, type PublishedSummary } from './lib/bhavcopy';
@@ -30,9 +32,10 @@ export interface Settings {
   lotSizes: Record<string, number>;
   onboarded: boolean;
   autoMarketData: boolean;
+  guard: GuardSettings;
 }
 
-const DEFAULT_SETTINGS: Settings = { locale: 'mr-IN', costs: DEFAULT_COSTS, lotSizes: {}, onboarded: false, autoMarketData: true };
+const DEFAULT_SETTINGS: Settings = { locale: 'mr-IN', costs: DEFAULT_COSTS, lotSizes: {}, onboarded: false, autoMarketData: true, guard: DEFAULT_GUARD };
 
 interface Store {
   ready: boolean;
@@ -44,6 +47,10 @@ interface Store {
   proofs: Partial<Record<ProofRule, Proof>>;
   /** 3-month Relative Strength vs NIFTY, strongest first */
   strength: { symbol: string; rs: number; ret: number }[];
+  /** Setup Lab results for buy and Short Sell rules; null while it is still running */
+  lab: { long: LabResult; short: LabResult } | null;
+  /** symbol → industry, from NSE's index lists */
+  sectors: Record<string, string>;
   setups: SetupResult[];
   now: number;
   settings: Settings;
@@ -98,6 +105,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (eod === 'missing') return setPublished({ status: 'missing' });
         const summary = summarize(eod) ?? undefined;
         const fresh = eodToDatasets(eod);
+        if (eod.sectors && Object.keys(eod.sectors).length) {
+          setSectors(eod.sectors);
+          saveLocal('smm.sectors', eod.sectors);
+        }
         setData((cur) => {
           // A symbol the user imported themselves keeps their own file; published data never overwrites it.
           const own = new Set(cur.datasets.filter((d) => !isPublishedSource(d.source)).map((d) => d.id));
@@ -142,6 +153,27 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const setups = useMemo(() => scanAll(data, { now, lotSizes: settings.lotSizes }), [data, now, settings.lotSizes]);
   const proofs = useMemo(() => proveAll(data, settings.costs), [data, settings.costs]);
   const strength = useMemo(() => relativeStrength(data), [data]);
+
+  // The Lab runs a few thousand backtests, so it starts after the first screen is drawn and is cached per data day.
+  const [lab, setLab] = useState<Store['lab']>(null);
+  useEffect(() => {
+    if (!ready) return;
+    const last = Math.max(0, ...data.datasets.map((d) => d.bars[d.bars.length - 1]?.ts ?? 0));
+    const key = `${last}|${data.datasets.length}|${JSON.stringify(settings.costs)}`;
+    const cached = loadLocal<{ key: string; lab: Store['lab'] } | null>('smm.labCache', null);
+    if (cached?.key === key && cached.lab) {
+      setLab(cached.lab);
+      return;
+    }
+    setLab(null);
+    const id = setTimeout(() => {
+      const r = { long: runLab(data, settings.costs, 'long'), short: runLab(data, settings.costs, 'short') };
+      setLab(r);
+      saveLocal('smm.labCache', { key, lab: r });
+    }, 400);
+    return () => clearTimeout(id);
+  }, [ready, data, settings.costs]);
+  const [sectors, setSectors] = useState<Record<string, string>>(() => loadLocal('smm.sectors', {}));
 
   const addData = useCallback(
     async (d: MarketData) => {
@@ -194,6 +226,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     autoClosed,
     proofs,
     strength,
+    lab,
+    sectors,
     setups,
     now,
     settings,

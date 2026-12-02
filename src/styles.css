@@ -403,3 +403,16 @@ details summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
 .step-no { flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-size: 0.85rem; }
 .intra-tbl td:last-child { min-width: 0; }
 .intra-tbl .chip.fit { margin-left: 0; }
+
+/* Earning tools: guard, checklist, mistakes, lab */
+.guard-ok { border-left: 4px solid var(--gain); }
+.guard-stop { border-left: 4px solid var(--loss); background: var(--warn-bg); }
+.guard-list { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 4px; font-size: 0.9rem; }
+.guard-list .ok span { color: var(--gain); }
+.guard-list .bad { color: var(--loss); }
+.checklist, .mistakes { border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; margin: 8px 0; min-width: 0; }
+.checklist legend, .mistakes legend { font-weight: 700; padding: 0 4px; }
+.checklist .check { align-items: flex-start; margin: 6px 0; }
+.mistakes .row { gap: 6px; }
+.lab-alt { border-top: 1px solid var(--border); padding-top: 6px; margin-top: 6px; }
+.tested details summary { cursor: pointer; margin-top: 6px; }

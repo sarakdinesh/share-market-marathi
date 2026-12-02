@@ -23,10 +23,11 @@ import { ProofPage } from './pages/Proof';
 import { CandleSchoolPage } from './pages/CandleSchool';
 import { IntradayPage } from './pages/IntradayPicks';
 import { FnoStartPage } from './pages/FnoStart';
+import { LabPage } from './pages/Lab';
 import { Icon } from './components/Icon';
 
 const TABS: { path: string; key: MessageKey; icon: string; match: string[] }[] = [
-  { path: '/', key: 'nav.today', icon: 'home', match: ['', 'setups', 'proof'] },
+  { path: '/', key: 'nav.today', icon: 'home', match: ['', 'setups', 'proof', 'lab'] },
   { path: '/journal', key: 'nav.practice', icon: 'journal', match: ['journal'] },
   { path: '/learn', key: 'nav.learn', icon: 'book', match: ['learn', 'glossary', 'patterns', 'drill', 'candles'] },
   { path: '/more', key: 'nav.more', icon: 'grid', match: ['more', 'import', 'strategy', 'backtest', 'settings', 'options', 'size', 'intraday', 'fno'] },
@@ -78,6 +79,9 @@ export function App() {
       break;
     case 'size':
       page = <PositionSizePage />;
+      break;
+    case 'lab':
+      page = <LabPage />;
       break;
     case 'proof':
       page = <ProofPage />;

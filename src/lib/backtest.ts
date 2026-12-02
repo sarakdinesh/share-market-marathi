@@ -47,8 +47,8 @@ export interface BacktestResult {
  * - A gap through the stop fills at the open.
  * - Slippage worsens every fill by slippagePct; charges = brokerage per order + chargesPct of turnover per side.
  */
-export function runBacktest(strategy: Strategy, bars: Bar[], costs: Costs): BacktestResult {
-  const signal = makeSignal(strategy, bars);
+export function runBacktest(strategy: Strategy, bars: Bar[], costs: Costs, bench?: Bar[]): BacktestResult {
+  const signal = makeSignal(strategy, bars, bench);
   const trades: Trade[] = [];
   const long = strategy.direction === 'long';
   const dir = long ? 1 : -1;

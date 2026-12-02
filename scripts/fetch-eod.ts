@@ -8,7 +8,7 @@ import { dirname } from 'node:path';
 import JSZip from 'jszip';
 import {
   addDay, bseEquityUrl, emptyEod, NIFTY50_LIST_URL, NIFTY_NEXT50_LIST_URL, nseEquityUrl, nseIndexUrl,
-  parseIndexList, parseNseIndices, parseUdiffEquity, type DayFile, type PublishedEod,
+  parseIndexIndustry, parseIndexList, parseNseIndices, parseUdiffEquity, type DayFile, type PublishedEod,
 } from '../src/lib/bhavcopy';
 import { DAY_MS, istDayKey, istParts } from '../src/lib/time';
 
@@ -53,7 +53,7 @@ async function bseEquity(date: string, watch: Set<string>): Promise<{ f: DayFile
   return { f: parseUdiffEquity(g.body.toString('utf8'), 'BSE', watch), missing: false };
 }
 
-async function watchlist(stored: string[]): Promise<Set<string>> {
+async function watchlist(stored: string[]): Promise<{ watch: Set<string>; sectors: Record<string, string> }> {
   const cfg = JSON.parse(readFileSync('data/watchlist.json', 'utf8')) as { nifty50: string[]; extra: string[] };
   const g = await get(NIFTY50_LIST_URL, 'https://www.nseindia.com/');
   const live = g.ok ? parseIndexList(g.body.toString('utf8')) : [];
@@ -62,13 +62,19 @@ async function watchlist(stored: string[]): Promise<Set<string>> {
   const g2 = await get(NIFTY_NEXT50_LIST_URL, 'https://www.nseindia.com/');
   const next = g2.ok ? parseIndexList(g2.body.toString('utf8')) : [];
   console.log(`watchlist: ${live.length >= 45 ? 'NSE NIFTY 50 list' : 'fallback list'} (${base.length}) + Next 50 (${next.length}) + ${cfg.extra.length} extra`);
-  return new Set([...base, ...(next.length ? next : stored), ...cfg.extra]);
+  const sectors = {
+    ...(g.ok ? parseIndexIndustry(g.body.toString('utf8')) : {}),
+    ...(g2.ok ? parseIndexIndustry(g2.body.toString('utf8')) : {}),
+  };
+  return { watch: new Set([...base, ...(next.length ? next : stored), ...cfg.extra]), sectors };
 }
 
 async function main() {
   let eod: PublishedEod = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : emptyEod();
   if (eod.v !== 1) eod = emptyEod();
-  const watch = await watchlist(Object.keys(eod.equities));
+  const { watch, sectors } = await watchlist(Object.keys(eod.equities));
+  // keep the last known industries if today's list download failed
+  if (Object.keys(sectors).length) eod.sectors = { ...(eod.sectors ?? {}), ...sectors };
   // Symbols that left the list keep their history until it ages out; new ones need a backfill.
   const missingSymbols = [...watch].filter((s) => !eod.equities[s]);
   const now = Date.now();

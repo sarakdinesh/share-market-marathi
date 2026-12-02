@@ -29,6 +29,8 @@ export function describeStrategy(s: Strategy): Msg[] {
   for (const f of s.filters) {
     if (f.kind === 'volumeAbove') out.push({ key: 'sb.desc.f.volume', params: { mult: f.mult, n: f.lookback } });
     if (f.kind === 'trendSma') out.push({ key: s.direction === 'long' ? 'sb.desc.f.trendLong' : 'sb.desc.f.trendShort', params: { n: f.period } });
+    if (f.kind === 'relStrength') out.push({ key: 'sb.desc.f.rs', params: { n: f.lookback } });
+    if (f.kind === 'marketTrend') out.push({ key: 'sb.desc.f.market', params: { n: f.period } });
     if (f.kind === 'rsiBetween') out.push({ key: 'sb.desc.f.rsi', params: { n: f.period, min: f.min, max: f.max } });
   }
   out.push({ key: 'sb.desc.entryNext' });

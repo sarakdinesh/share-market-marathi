@@ -4,6 +4,7 @@ import { Icon } from '../components/Icon';
 
 type Item = { href: string; icon: string; title: MessageKey; desc: MessageKey };
 const TOOLS: Item[] = [
+  { href: '#/lab', icon: 'flask', title: 'nav.lab', desc: 'more.lab' },
   { href: '#/setups', icon: 'radar', title: 'nav.allSetups', desc: 'more.setups' },
   { href: '#/size', icon: 'build', title: 'nav.size', desc: 'more.size' },
   { href: '#/import', icon: 'upload', title: 'nav.import', desc: 'more.import' },

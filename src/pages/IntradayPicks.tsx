@@ -62,6 +62,16 @@ export function IntradayPage() {
           </>
         )}
       </section>
+      <section className="card accent-card">
+        <h2>{t('intra.practice.title')}</h2>
+        <ol className="read">
+          <li>{t('intra.practice.1')}</li>
+          <li>{t('intra.practice.2')}</li>
+          <li>{t('intra.practice.3')}</li>
+          <li>{t('intra.practice.4')}</li>
+        </ol>
+        <p className="small muted">{t('seg.shortHint')}</p>
+      </section>
       <section className="card">
         <h2>{t('intra.rules')}</h2>
         <ol className="read">{intradayRulesMr.map((r) => <li key={r}>{r}</li>)}</ol>

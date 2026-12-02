@@ -6,14 +6,16 @@ import { M } from '../components/Msg';
 import { datasetFreshness } from '../lib/freshness';
 import { lessons } from '../content';
 import { ruleName } from './Setups';
+import { PublishedCard } from '../components/PublishedCard';
+import { isPublishedSource } from '../lib/bhavcopy';
 
 export function Home() {
-  const { setups, data, now, lessonProgress, journal } = useStore();
+  const { setups, data, now, lessonProgress, journal, published } = useStore();
   const matched = setups.filter((s) => s.status === 'matched');
-  const stale = data.datasets.map((d) => datasetFreshness(d, now)).filter((f) => f.stale);
+  const stale = data.datasets.filter((d) => !isPublishedSource(d.source)).map((d) => datasetFreshness(d, now)).filter((f) => f.stale);
   const nextLesson = lessons().find((l) => !lessonProgress[l.id]?.done);
   const openTrades = journal.filter((j) => j.status === 'open').length;
-  const noData = data.datasets.length === 0;
+  const noData = data.datasets.length === 0 && published.status !== 'loading';
 
   return (
     <div className="page">
@@ -29,6 +31,7 @@ export function Home() {
         </Notice>
       )}
       {stale.length > 0 && <Notice tone="warn"><M m={stale[0].msg!} /></Notice>}
+      <PublishedCard />
 
       <section className="card">
         <div className="card-head">

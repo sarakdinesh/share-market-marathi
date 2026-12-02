@@ -58,6 +58,36 @@ async function audit(name) {
   return r.text;
 }
 
+// Published NSE daily data: the real file only exists on GitHub Pages, so serve a small fictional one here.
+function fakeEod() {
+  const ist = (ms) => new Date(ms + 5.5 * 3600000);
+  let t = Date.now();
+  const p = ist(t);
+  if (p.getUTCHours() * 60 + p.getUTCMinutes() < 15 * 60 + 30) t -= 86400000;
+  const days = [];
+  while (days.length < 70) {
+    const d = ist(t);
+    if (d.getUTCDay() !== 0 && d.getUTCDay() !== 6) days.unshift(d.toISOString().slice(0, 10));
+    t -= 86400000;
+  }
+  const series = (base, drift) => days.map((d, i) => {
+    const c = +(base + drift * i + Math.sin(i / 3) * base * 0.01).toFixed(2);
+    const o = +(c - drift * 0.6).toFixed(2);
+    return [d, o, +(Math.max(o, c) * 1.006).toFixed(2), +(Math.min(o, c) * 0.994).toFixed(2), c, 100000 + i * 500];
+  });
+  const last = series(500, 2);
+  last[last.length - 1][4] = +(last[last.length - 2][2] * 1.02).toFixed(2); // close above the 20-day High
+  last[last.length - 1][2] = +(last[last.length - 1][4] * 1.003).toFixed(2);
+  last[last.length - 1][5] = 400000;
+  return {
+    v: 1, updatedAt: Date.now() - 3600000, checkedThrough: days[days.length - 1], holidays: [],
+    days: days.map((date) => ({ date, source: 'NSE' })),
+    equities: { KONKANSTEEL: last, MALWAFOODS: series(800, -1.5) },
+    indices: { 'DEMO 50': series(25000, 20) },
+  };
+}
+await ctx.route('**/data/eod.json', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify(fakeEod()) }));
+
 // 1. First launch: onboarding in Marathi by default (browser locale is English on purpose)
 await page.goto(BASE);
 await page.getByText('नमस्कार! मराठीतून शेअर बाजार शिकूया').waitFor();
@@ -143,6 +173,18 @@ await page.getByRole('link', { name: 'Paper Trading Journal मध्ये न�
 await page.getByRole('button', { name: 'जतन करा' }).click();
 await page.getByText('उघडे व्यवहार (1)').waitFor();
 await audit('12-journal');
+
+// Published NSE daily data on Home and Settings
+await page.goto(`${BASE}#/`);
+await page.locator('.eod-card').waitFor();
+const eodHome = await audit('15-home-nse-data');
+check(/पर्यंतचा दैनिक डेटा: NIFTY 50 मधील 2 शेअर्स/.test(eodHome), 'nse data: Home shows the data date and stock count in Marathi');
+await page.goto(`${BASE}#/setups`);
+const eodSetups = await page.evaluate(() => document.body.innerText);
+check(eodSetups.includes('KONKANSTEEL') && !/KONKANSTEEL[^\n]*15 मिनिट/.test(eodSetups), 'nse data: daily setups run on published stocks');
+await page.goto(`${BASE}#/settings`);
+const eodSet = await audit('16-settings-nse-data');
+check(eodSet.includes('NSE चा दैनिक डेटा आपोआप आणा') && eodSet.includes('हक्क NSE आणि BSE कडे'), 'nse data: Settings switch and terms note');
 
 // Candlestick patterns: every pattern has a picture and Marathi reading
 await page.goto(`${BASE}#/patterns`);

@@ -11,5 +11,6 @@ import { setups } from './setups';
 import { charts } from './charts';
 import { tools } from './tools';
 import { patterns } from './patterns';
+import { eod } from './eod';
 
-export const mr = { ...common, ...screens, ...setups, ...charts, ...tools, ...patterns } as const;
+export const mr = { ...common, ...screens, ...setups, ...charts, ...tools, ...patterns, ...eod } as const;

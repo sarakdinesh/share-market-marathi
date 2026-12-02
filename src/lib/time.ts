@@ -89,8 +89,9 @@ function validYmd(y: number, m: number, d: number): boolean {
   return dt.getUTCDate() === d;
 }
 
-/** Number of weekdays strictly after dayKeyA up to and including dayKeyB. */
-export function weekdaysBetween(dayKeyA: string, dayKeyB: string): number {
+/** Number of weekdays strictly after dayKeyA up to and including dayKeyB (minus known exchange holidays). */
+export function weekdaysBetween(dayKeyA: string, dayKeyB: string, holidays?: Iterable<string>): number {
+  const skip = new Set(holidays ?? []);
   const [ya, ma, da] = dayKeyA.split('-').map(Number);
   const [yb, mb, db] = dayKeyB.split('-').map(Number);
   let a = Date.UTC(ya, ma - 1, da);
@@ -99,7 +100,7 @@ export function weekdaysBetween(dayKeyA: string, dayKeyB: string): number {
   while (a < b) {
     a += DAY_MS;
     const dow = new Date(a).getUTCDay();
-    if (dow !== 0 && dow !== 6) n++;
+    if (dow !== 0 && dow !== 6 && !(skip.size && skip.has(new Date(a).toISOString().slice(0, 10)))) n++;
   }
   return n;
 }

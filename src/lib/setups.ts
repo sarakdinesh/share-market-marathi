@@ -2,6 +2,7 @@
  * Daily setup scanner. Pure logic: returns structured results with translatable
  * messages (Msg). No user-facing text is built here.
  */
+import { isPublishedSource } from './bhavcopy';
 import type { Bar, Dataset, MarketData, Msg, OptionChain } from './types';
 import { atr, avgVolume, ema, groupBySession, priorHighest, rsi, sma, toDaily, vwap } from './indicators';
 import { chainFreshness, datasetFreshness } from './freshness';
@@ -688,8 +689,13 @@ export function scanAll(data: MarketData, opts: ScanOptions): SetupResult[] {
   const out: SetupResult[] = [];
   const symbols = [...new Set(data.datasets.map((d) => d.symbol))];
   for (const s of symbols) {
-    const segs = data.datasets.filter((d) => d.symbol === s).map((d) => d.segment);
-    if (segs.includes('EQ')) out.push(pdhBreakout(data, s, now));
+    const own = data.datasets.filter((d) => d.symbol === s);
+    const segs = own.map((d) => d.segment);
+    if (segs.includes('EQ')) {
+      const p = pdhBreakout(data, s, now);
+      // Published NSE/BSE daily data has no 15-minute candles; don't list a "needs data" card for each of those stocks.
+      if (!(p.status === 'needsData' && own.every((d) => isPublishedSource(d.source)))) out.push(p);
+    }
     const h = high20Breakout(data, s, now);
     if (h) out.push(h);
     const r = rsiPullback(data, s, now);

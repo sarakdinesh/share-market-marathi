@@ -1,18 +1,23 @@
 name: Deploy to GitHub Pages
 
+# Publishes the app. On weekday evenings it first downloads the day's official NSE bhavcopy
+# (BSE if NSE has no file) and publishes it with the app as data/eod.json.
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: '45 12 * * 1-5' # 18:15 IST
+    - cron: '30 15 * * 1-5' # 21:00 IST, in case the exchange file was late
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write # to save the downloaded data on the market-data branch
   pages: write
   id-token: write
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -24,11 +29,38 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
+      - name: Restore market data
+        run: |
+          mkdir -p public/data
+          if git fetch --depth=1 origin market-data 2>/dev/null; then
+            git show origin/market-data:eod.json > public/data/eod.json
+            echo "restored $(wc -c < public/data/eod.json) bytes"
+          else
+            rm -f public/data/eod.json
+            echo "no market data yet"
+          fi
+      - name: Download new NSE/BSE bhavcopy files
+        id: fetch
+        if: github.event_name != 'push'
+        continue-on-error: true
+        run: npx vite-node scripts/fetch-eod.ts -- public/data/eod.json
       - run: npm test
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+      - name: Save market data
+        if: steps.fetch.outcome == 'success'
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          dir=$(mktemp -d)
+          cp public/data/eod.json "$dir/"
+          cd "$dir"
+          git init -q -b market-data
+          git add eod.json
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "NSE/BSE daily data $(date -u +%F)"
+          git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" market-data
   deploy:
     needs: build
     runs-on: ubuntu-latest

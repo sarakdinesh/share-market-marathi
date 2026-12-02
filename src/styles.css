@@ -436,3 +436,18 @@ details summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
 .mistakes .row { gap: 6px; }
 .lab-alt { border-top: 1px solid var(--border); padding-top: 6px; margin-top: 6px; }
 .tested details summary { cursor: pointer; margin-top: 6px; }
+
+/* शेअर शोध */
+.topbar { gap: 6px; }
+.topbar .brand { margin-right: auto; min-width: 0; }
+.topbar .brand span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top-action.icon-only { padding: 6px; }
+.search-box input[type='search'] { width: 100%; font-size: 1.1rem; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text); text-transform: uppercase; }
+.sr-label { display: block; font-weight: 600; margin-bottom: 6px; }
+.suggest { list-style: none; padding: 0; margin: 6px 0 0; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.suggest li + li { border-top: 1px solid var(--border); }
+.suggest button { width: 100%; text-align: left; padding: 12px 14px; background: var(--surface); border: 0; color: var(--text); font: inherit; font-family: var(--mono, monospace); min-height: 44px; }
+.call-buy { border-left: 4px solid var(--gain); }
+.call-short { border-left: 4px solid var(--loss); }
+.call-avoid { border-left: 4px solid var(--muted); }
+.call .verdict { font-size: 1.1rem; }

@@ -24,6 +24,7 @@ import { CandleSchoolPage } from './pages/CandleSchool';
 import { IntradayPage } from './pages/IntradayPicks';
 import { FnoStartPage } from './pages/FnoStart';
 import { LabPage } from './pages/Lab';
+import { SearchPage } from './pages/Search';
 import { Icon } from './components/Icon';
 
 const TABS: { path: string; key: MessageKey; icon: string; match: string[] }[] = [
@@ -80,6 +81,9 @@ export function App() {
     case 'size':
       page = <PositionSizePage />;
       break;
+    case 'search':
+      page = <SearchPage symbol={route.query.get('s') ?? undefined} />;
+      break;
     case 'lab':
       page = <LabPage />;
       break;
@@ -115,9 +119,12 @@ export function App() {
           <Icon name="logo" />
           <span>{t('app.name')}</span>
         </a>
-        <a href="#/import" className="top-action" aria-label={t('nav.import')}>
+        <a href="#/search" className="top-action search-action" aria-label={t('nav.search')}>
+          <Icon name="search" />
+          <span>{t('nav.search')}</span>
+        </a>
+        <a href="#/import" className="top-action icon-only" aria-label={t('nav.import')}>
           <Icon name="upload" />
-          <span className="hide-xs">{t('nav.import')}</span>
         </a>
       </header>
       <main className="content">{page}</main>

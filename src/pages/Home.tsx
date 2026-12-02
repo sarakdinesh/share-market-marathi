@@ -10,19 +10,54 @@ import { PathCard } from '../components/PathCard';
 import { InstallCard } from '../components/InstallCard';
 import type { JournalEntry } from '../lib/journal';
 import { ruleName } from './Setups';
+import { marketAbove, testedIdeas, type TestedIdea } from '../lib/tested';
+import { riskGuard } from '../lib/riskGuard';
+import { GuardCard } from '../components/GuardCard';
+import { VariantRules } from '../components/VariantRules';
 
 /** "आज": market mood, sized trade ideas from today's setups, and the learning path. */
 export function Home() {
-  const { setups, data, now, settings, journal, saveJournal, published, autoClosed, proofs, strength } = useStore();
+  const { setups, data, now, settings, journal, saveJournal, published, autoClosed, proofs, strength, lab, sectors } = useStore();
   const { capital, riskPct } = settings.costs;
   const mood = marketMood(data);
   const rsMap = new Map(strength.map((x) => [x.symbol, x.rs]));
-  const picks = todayPicks(setups, settings.costs, 5, { proofs, rs: rsMap });
+  const above = marketAbove(data);
+  const allPicks = todayPicks(setups, settings.costs, 5, { proofs, rs: rsMap });
+  // NIFTY below its 20-day average: no new buy ideas (the Lab found buying only worked with the market rising)
+  const best = lab?.long.best?.v;
+  const ideas = best && above !== false ? testedIdeas(data, best, settings.costs) : [];
+  const inTested = new Set(ideas.map((x) => x.symbol));
+  const shown = above === false ? allPicks.filter((p) => p.setup.bias !== 'long') : allPicks;
+  const hiddenLong = allPicks.length - shown.length;
+  // a share already in the tested list is not repeated below
+  const picks = shown.filter((p) => !inTested.has(p.setup.symbol));
+  const paper = journal.filter((j) => j.mode !== 'real');
   const strongest = strength.slice(0, 5);
   const watch = watchList(setups);
   const stale = data.datasets.filter((d) => !isPublishedSource(d.source)).map((d) => datasetFreshness(d, now)).filter((f) => f.stale);
   const noData = data.datasets.length === 0 && published.status !== 'loading';
   const practicing = new Set(journal.filter((j) => j.status === 'open' && j.setupId).map((j) => j.setupId));
+
+  const ideaId = (x: TestedIdea) => `lab:${x.symbol}:${x.asOf}`;
+  const practiceIdea = (x: TestedIdea) => {
+    const e: JournalEntry = {
+      id: `j-${Date.now()}`,
+      symbol: x.symbol,
+      side: x.side,
+      qty: x.qty,
+      entry: x.entry,
+      stop: x.stop,
+      target: x.target,
+      openedAt: x.asOf,
+      setupId: ideaId(x),
+      reason: t('nav.lab'),
+      status: 'open',
+      mode: 'paper',
+      autoTrack: true,
+      segment: 'delivery',
+    };
+    saveJournal([e, ...journal]);
+  };
 
   const practice = (p: Pick) => {
     const e: JournalEntry = {
@@ -66,13 +101,56 @@ export function Home() {
         <p><M m={mood.msg} /></p>
       </section>
 
+      <section className="card tested">
+        <div className="card-head">
+          <h2>{t('tested.title')}</h2>
+          <a href="#/lab" className="link">{t('tested.lab')}</a>
+        </div>
+        {!lab && <p className="muted small">{t('lab.running')}</p>}
+        {lab && above === false && <Notice tone="warn">{t('tested.marketDown')}</Notice>}
+        {lab && above === false && !lab.short.best && <p className="small">{t('tested.noShort')}</p>}
+        {lab && !best && <p className="small">{t('tested.noRule')}</p>}
+        {lab && best && above !== false && ideas.length === 0 && <p className="muted small">{t('tested.none')}</p>}
+        {ideas.map((x) => {
+          const g = riskGuard(paper, settings.costs.capital, now, settings.guard, { symbol: x.symbol, riskRs: x.riskRs }, sectors);
+          const added = practicing.has(ideaId(x));
+          return (
+            <article key={x.symbol} className="pick">
+              <div className="pick-head">
+                <b className="mono">{x.symbol}</b>
+                <span className={`chip bias-${x.side}`}>{t(`bias.${x.side}`)}</span>
+              </div>
+              <p className="pick-levels">{t('tested.levels', { entry: x.entry, stop: x.stop, target: x.target })}</p>
+              <p className="small"><b>{t('tested.size', { qty: x.qty, need: x.capitalNeeded, risk: x.riskRs })}</b></p>
+              {!added && !g.ok && <p className="small loss">{t('guard.blocked')}</p>}
+              <div className="row">
+                {added ? (
+                  <span className="btn ghost done grow" aria-disabled="true">{t('tested.added')}</span>
+                ) : (
+                  <button className="btn primary grow" disabled={!g.ok} onClick={() => practiceIdea(x)}>{t('tested.practice')}</button>
+                )}
+              </div>
+            </article>
+          );
+        })}
+        {best && (
+          <details className="small">
+            <summary>{t('tested.rule')}</summary>
+            <VariantRules v={best} />
+          </details>
+        )}
+      </section>
+
+      <GuardCard compact />
+
       <section className="card">
         <div className="card-head">
-          <h2>{t('today.picks.title', { n: picks.length })}</h2>
+          <h2>{t('today.picks.otherTitle', { n: picks.length })}</h2>
           <a href="#/setups" className="link">{t('nav.allSetups')}</a>
         </div>
         <Notice tone="info">{t('today.honest', { pct: riskPct })}</Notice>
-        {picks.length > 0 && mood.mood === 'down' && <Notice tone="warn">{t('today.picks.downNote')}</Notice>}
+        <p className="small muted">{t('today.picks.otherNote')}</p>
+        {hiddenLong > 0 && <Notice tone="warn">{t('today.picks.hiddenLong', { n: hiddenLong })}</Notice>}
         {picks.length === 0 && <p className="muted">{t('today.picks.none')}</p>}
         {picks.map((p) => (
           <article key={p.setup.id} className="pick">
@@ -139,6 +217,10 @@ export function Home() {
         </section>
       )}
 
+      <a className="card accent-card drill-cta" href="#/lab">
+        <b>{t('nav.lab')}</b>
+        <span className="small">{t('more.lab')}</span>
+      </a>
       <a className="card accent-card drill-cta" href="#/proof">
         <b>{t('nav.proof')}</b>
         <span className="small">{t('proof.sub')}</span>

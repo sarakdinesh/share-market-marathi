@@ -88,6 +88,17 @@ export function parseIndexList(text: string): string[] {
   return rows(text).map((r) => (r.Symbol ?? '').trim()).filter(Boolean);
 }
 
+/** symbol → Industry from the same list files (column "Industry"). */
+export function parseIndexIndustry(text: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const r of rows(text)) {
+    const s = (r.Symbol ?? '').trim();
+    const ind = (r.Industry ?? '').trim();
+    if (s && ind) out[s] = ind;
+  }
+  return out;
+}
+
 /** What the app downloads: one row per symbol per trading day. */
 export interface PublishedEod {
   v: 1;
@@ -98,6 +109,8 @@ export interface PublishedEod {
   days: { date: string; source: Exchange }[];
   equities: Record<string, ([string] | [string, ...Ohlcv])[]>;
   indices: Record<string, ([string] | [string, ...Ohlcv])[]>;
+  /** symbol → industry from NSE's index list files (optional; older files have none) */
+  sectors?: Record<string, string>;
 }
 
 export function emptyEod(): PublishedEod {

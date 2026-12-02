@@ -2,7 +2,11 @@ import { useState } from 'react';
 import { fmtDateTime, fmtNum, inr, pct, t, type MessageKey } from '../i18n';
 import { useStore } from '../store';
 import { Field, Notice, NumInput, PageHeader, Stat } from '../components/ui';
-import { type JournalEntry, journalStats, pnl, rMultiple, rewardAmount, riskAmount, sizeForRisk, validateTrade } from '../lib/journal';
+import { type JournalEntry, type Mistake, type TradeSegment, MISTAKES, SEGMENTS, journalStats, pnl, rMultiple, rewardAmount, riskAmount, sizeForRisk, validateTrade } from '../lib/journal';
+import { MonthReportCard } from '../components/MonthReportCard';
+import { BackupCard } from '../components/BackupCard';
+import { GuardCard, useGuard } from '../components/GuardCard';
+import { M } from '../components/Msg';
 import { go } from '../router';
 import { PathCard, usePath } from '../components/PathCard';
 import { EquityCurve } from '../components/EquityCurve';
@@ -42,7 +46,9 @@ export function JournalPage({ query }: { query: URLSearchParams }) {
         <Stat label={t('jr.stat.plan')} value={pct(stats.planRate, 0)} />
         <Stat label={t('pr.drawdown')} value={inr(maxDrawdown(curve))} />
       </div>
+      <GuardCard mode={mode} compact />
       <WeekReviewCard entries={mine} now={now} />
+      <MonthReportCard entries={mine} now={now} />
       <section className="card">
         <h2>{t('pr.curve')}</h2>
         <EquityCurve points={curve} />
@@ -112,11 +118,15 @@ export function JournalPage({ query }: { query: URLSearchParams }) {
                 {t(e.followedPlan ? 'jr.followed.yes' : 'jr.followed.no')}
                 {e.mood && ` · ${t(`jr.mood.${e.mood}`)}`}
               </p>
+              {e.mistakes && e.mistakes.length > 0 && (
+                <div className="row wrap chips">{e.mistakes.map((m) => <span key={m} className="chip warn">{t(`mk.${m}`)}</span>)}</div>
+              )}
               {e.lesson && <p className="small">{t('jr.lessonLabel', { text: e.lesson })}</p>}
             </div>
           );
         })}
       </section>
+      <BackupCard />
       <Notice tone="info">{t('jr.paperNote')}</Notice>
     </div>
   );
@@ -127,6 +137,7 @@ function TradeHead({ e }: { e: JournalEntry }) {
     <div className="trade-head">
       <b className="mono">{e.symbol}</b>
       <span className={`chip bias-${e.side}`}>{t(`bias.${e.side}`)}</span>
+      {e.segment && <span className="chip">{t(`seg.short.${e.segment}`)}</span>}
       <span className="small muted">{fmtDateTime(e.openedAt)}</span>
       <div className="small">
         Entry {inr(e.entry)} · Stop Loss {inr(e.stop)} · Target {inr(e.target)} · {t('jr.qtyShort', { n: e.qty })}
@@ -146,8 +157,13 @@ function NewTrade({ query, capital, riskPct, defaultMode, ready, onSave, onCance
   const [target, setTarget] = useState(n('target'));
   const [qty, setQty] = useState(n('qty'));
   const [reason, setReason] = useState('');
+  const [segment, setSegment] = useState<TradeSegment>((query.get('seg') as TradeSegment) ?? 'delivery');
+  const [checks, setChecks] = useState<boolean[]>([false, false, false, false, false]);
   const [errors, setErrors] = useState<string[]>([]);
   const suggested = Number.isFinite(entry) && Number.isFinite(stop) ? sizeForRisk(capital, riskPct, entry, stop) : 0;
+  const riskRs = Number.isFinite(entry) && Number.isFinite(stop) && qty > 0 ? Math.abs(entry - stop) * qty : 0;
+  const guard = useGuard(mode, symbol.trim() ? { symbol: symbol.trim().toUpperCase(), riskRs } : undefined);
+  const allChecked = checks.every(Boolean);
 
   const save = () => {
     const e: JournalEntry = {
@@ -163,11 +179,13 @@ function NewTrade({ query, capital, riskPct, defaultMode, ready, onSave, onCance
       reason: reason.trim(),
       status: 'open',
       mode,
-      autoTrack: mode === 'paper' && auto,
+      autoTrack: mode === 'paper' && auto && segment !== 'intraday',
+      segment,
+      checklist: allChecked,
     };
     const errs = validateTrade(e);
     setErrors(errs);
-    if (!errs.length) onSave(e);
+    if (!errs.length && allChecked && guard.ok) onSave(e);
   };
 
   return (
@@ -181,6 +199,13 @@ function NewTrade({ query, capital, riskPct, defaultMode, ready, onSave, onCance
         </select>
       </Field>
       {mode === 'real' && !ready && <Notice tone="warn">{t('pr.realNotReady')}</Notice>}
+      <Field label={t('seg.label')}>
+        <select value={segment} onChange={(ev) => setSegment(ev.target.value as TradeSegment)}>
+          {SEGMENTS.map((s) => <option key={s} value={s}>{t(`seg.${s}`)}</option>)}
+        </select>
+      </Field>
+      {segment === 'fno' && <p className="small muted">{t('seg.fnoHint')}</p>}
+      {side === 'short' && segment === 'delivery' && <Notice tone="warn">{t('seg.shortHint')}</Notice>}
       <div className="form-grid">
         <Field label={t('jr.symbol')}><input value={symbol} onChange={(e) => setSymbol(e.target.value)} className="mono" /></Field>
         <Field label={t('sb.direction')}>
@@ -196,17 +221,33 @@ function NewTrade({ query, capital, riskPct, defaultMode, ready, onSave, onCance
           <NumInput value={qty} onChange={setQty} step="1" min={1} />
         </Field>
       </div>
-      {mode === 'paper' && (
+      {mode === 'paper' && segment !== 'intraday' && (
         <label className="check">
           <input type="checkbox" checked={auto} onChange={(ev) => setAuto(ev.target.checked)} />
           <span>{t('pr.auto')}</span>
         </label>
       )}
       <Field label={t('jr.reason')}><textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2} placeholder={t('jr.reason.ph')} /></Field>
+      <fieldset className="checklist">
+        <legend>{t('ck.title')}</legend>
+        {(['ck.q1', 'ck.q2', 'ck.q3', 'ck.q4', 'ck.q5'] as const).map((k, i) => (
+          <label key={k} className="check">
+            <input type="checkbox" checked={checks[i]} onChange={(ev) => setChecks(checks.map((c, j) => (j === i ? ev.target.checked : c)))} />
+            <span>{t(k)}</span>
+          </label>
+        ))}
+        {!allChecked && <p className="small muted">{t('ck.missing')}</p>}
+      </fieldset>
+      {!guard.ok && (
+        <Notice tone="error">
+          {t('guard.blocked')}
+          <ul className="guard-list">{guard.checks.filter((c) => !c.ok).map((c) => <li key={c.msg.key}><M m={c.msg} /></li>)}</ul>
+        </Notice>
+      )}
       {errors.map((k) => <Notice key={k} tone="error">{t(k as MessageKey)}</Notice>)}
       <div className="row">
         <button className="btn ghost" onClick={onCancel}>{t('common.cancel')}</button>
-        <button className="btn primary grow" onClick={save}>{t('common.save')}</button>
+        <button className="btn primary grow" disabled={!allChecked || !guard.ok} onClick={save}>{t('common.save')}</button>
       </div>
     </section>
   );
@@ -217,6 +258,7 @@ function CloseForm({ e, onSave, onCancel }: { e: JournalEntry; onSave: (e: Journ
   const [followed, setFollowed] = useState(true);
   const [mood, setMood] = useState<JournalEntry['mood']>('calm');
   const [lesson, setLesson] = useState('');
+  const [mistakes, setMistakes] = useState<Mistake[]>([]);
   const ok = Number.isFinite(exit) && exit > 0;
   return (
     <div className="close-form">
@@ -230,11 +272,24 @@ function CloseForm({ e, onSave, onCancel }: { e: JournalEntry; onSave: (e: Journ
           {MOODS.map((m) => <option key={m} value={m}>{t(`jr.mood.${m}`)}</option>)}
         </select>
       </Field>
+      <fieldset className="mistakes">
+        <legend>{t('mk.title')}</legend>
+        <div className="row wrap">
+          {MISTAKES.map((m) => {
+            const on = mistakes.includes(m);
+            return (
+              <button key={m} type="button" className={`pill ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => setMistakes(on ? mistakes.filter((x) => x !== m) : [...mistakes, m])}>
+                {t(`mk.${m}`)}
+              </button>
+            );
+          })}
+        </div>
+      </fieldset>
       <Field label={t('jr.lesson')}><textarea rows={2} value={lesson} onChange={(ev) => setLesson(ev.target.value)} placeholder={t('jr.lesson.ph')} /></Field>
       {!ok && <p className="small muted">{t('jr.exit.hint')}</p>}
       <div className="row">
         <button className="btn ghost" onClick={onCancel}>{t('common.cancel')}</button>
-        <button className="btn primary grow" disabled={!ok} onClick={() => onSave({ ...e, status: 'closed', exit, closedAt: Date.now(), followedPlan: followed, mood, lesson: lesson.trim(), exitReason: 'manual' })}>
+        <button className="btn primary grow" disabled={!ok} onClick={() => onSave({ ...e, status: 'closed', exit, closedAt: Date.now(), followedPlan: followed, mood, lesson: lesson.trim(), exitReason: 'manual', mistakes })}>
           {t('jr.closeSave')}
         </button>
       </div>

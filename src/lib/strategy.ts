@@ -13,7 +13,11 @@ export type EntryRule =
 export type Filter =
   | { kind: 'volumeAbove'; mult: number; lookback: number }
   | { kind: 'trendSma'; period: number }
-  | { kind: 'rsiBetween'; period: number; min: number; max: number };
+  | { kind: 'rsiBetween'; period: number; min: number; max: number }
+  /** stock's return over `lookback` candles beats the index's (needs the NIFTY candles) */
+  | { kind: 'relStrength'; lookback: number }
+  /** the index itself closes above its SMA (long) or below it (short) */
+  | { kind: 'marketTrend'; period: number };
 
 export type StopRule = { kind: 'atr'; mult: number; period: number } | { kind: 'percent'; pct: number };
 export type TargetRule = { kind: 'rMultiple'; r: number } | { kind: 'percent'; pct: number };
@@ -88,9 +92,11 @@ export const STRATEGY_TEMPLATES: Strategy[] = [
   },
 ];
 
-/** Pre-computes indicator series and returns a per-bar signal function. */
-export function makeSignal(strategy: Strategy, bars: Bar[]): (i: number) => boolean {
+/** Pre-computes indicator series and returns a per-bar signal function. `bench` = index candles (NIFTY 50). */
+export function makeSignal(strategy: Strategy, bars: Bar[], bench?: Bar[]): (i: number) => boolean {
   const closes = bars.map((b) => b.close);
+  const benchAt = bench ? new Map(bench.map((b, k) => [b.ts, k])) : null;
+  const benchCloses = bench?.map((b) => b.close) ?? [];
   const cache = new Map<string, (number | null)[]>();
   const get = (k: string, f: () => (number | null)[]) => {
     if (!cache.has(k)) cache.set(k, f());
@@ -141,6 +147,20 @@ export function makeSignal(strategy: Strategy, bars: Bar[]): (i: number) => bool
         case 'rsiBetween': {
           const r = get(`rsi${f.period}`, () => rsi(closes, f.period));
           return r[i] != null && r[i]! >= f.min && r[i]! <= f.max;
+        }
+        case 'relStrength': {
+          // without the index we cannot tell, so the filter does not pass
+          const k = benchAt?.get(bars[i].ts);
+          if (k == null || k < f.lookback || i < f.lookback) return false;
+          const mine = bars[i].close / bars[i - f.lookback].close;
+          const idx = benchCloses[k] / benchCloses[k - f.lookback];
+          return strategy.direction === 'long' ? mine > idx : mine < idx;
+        }
+        case 'marketTrend': {
+          const k = benchAt?.get(bars[i].ts);
+          if (k == null) return false;
+          const s = get(`bsma${f.period}`, () => sma(benchCloses, f.period))[k];
+          return s != null && (strategy.direction === 'long' ? benchCloses[k] > s : benchCloses[k] < s);
         }
       }
     });

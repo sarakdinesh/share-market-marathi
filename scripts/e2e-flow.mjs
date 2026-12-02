@@ -79,11 +79,15 @@ function fakeEod() {
   last[last.length - 1][4] = +(last[last.length - 2][2] * 1.02).toFixed(2); // close above the 20-day High
   last[last.length - 1][2] = +(last[last.length - 1][4] * 1.003).toFixed(2);
   last[last.length - 1][5] = 400000;
+  // the index closes clearly above its 20-day average, so buy ideas are allowed today
+  const idx = series(25000, 20);
+  idx[idx.length - 1][4] = +(idx[idx.length - 1][4] * 1.03).toFixed(2);
+  idx[idx.length - 1][2] = +(idx[idx.length - 1][4] * 1.002).toFixed(2);
   return {
     v: 1, updatedAt: Date.now() - 3600000, checkedThrough: days[days.length - 1], holidays: [],
     days: days.map((date) => ({ date, source: 'NSE' })),
     equities: { KONKANSTEEL: last, MALWAFOODS: series(800, -1.5) },
-    indices: { 'DEMO 50': series(25000, 20) },
+    indices: { 'DEMO 50': idx },
   };
 }
 await ctx.route('**/data/eod.json', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify(fakeEod()) }));
@@ -170,6 +174,8 @@ const g = await audit('11-glossary');
 check(g.includes('Stop Loss'), 'glossary: Marathi search finds Stop Loss');
 await page.goto(`${BASE}#/setups/${encodeURIComponent('pdhBreakout|SAHYADRI')}`);
 await page.getByRole('link', { name: 'Paper Trading Journal मध्ये नोंदवा' }).click();
+check(await page.getByRole('button', { name: 'जतन करा' }).isDisabled(), 'journal: save waits for the 5-question checklist');
+for (const box of await page.locator('.checklist input[type=checkbox]').all()) await box.check();
 await page.getByRole('button', { name: 'जतन करा' }).click();
 await page.getByText('उघडे व्यवहार (1)').waitFor();
 await audit('12-journal');
@@ -228,6 +234,25 @@ await page.goto(`${BASE}#/journal`);
 await page.getByRole('heading', { name: 'आठवड्याचा आढावा' }).waitFor();
 const rvText = await audit('23-review');
 check(rvText.includes('पुढच्या आठवड्यात यावर लक्ष द्या'), 'practice: weekly review with a focus for next week');
+
+// Earning tools: Lab, tested ideas, risk guard, month report and backup
+await page.goto(`${BASE}#/lab`);
+await page.getByRole('heading', { name: 'Short Sell: 20 दिवसांचा Low तोडला की' }).waitFor({ timeout: 60000 });
+const labText = await audit('28-lab');
+check(/\d+ बदल तपासले/.test(labText) && labText.includes('प्रामाणिक सूचना'), 'lab: buy and Short Sell rules tested on both halves');
+await page.goto(`${BASE}#/`);
+await page.getByRole('heading', { name: 'तपासलेल्या नियमानुसार आजच्या कल्पना' }).waitFor();
+await page.getByRole('heading', { name: 'धोका-रक्षक' }).waitFor();
+const todayEdge = await audit('29-today-tested');
+check(!todayEdge.includes('प्रयोगशाळा चालू आहे'), 'today: tested ideas card filled from the Lab');
+await page.goto(`${BASE}#/journal`);
+await page.getByRole('heading', { name: 'महिन्याचा अहवाल' }).waitFor();
+const jText = await audit('30-journal-month');
+check(jText.includes('Backup फाइल डाउनलोड करा') && jText.includes('धोका-रक्षक'), 'practice: guard, month report and backup');
+const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Backup फाइल डाउनलोड करा' }).click()]);
+check(/share-bazar-shala-backup-\d{4}-\d{2}-\d{2}\.json/.test(dl.suggestedFilename()), 'backup: file downloads');
+await page.goto(`${BASE}#/settings`);
+await page.getByRole('heading', { name: 'धोका-रक्षकाच्या मर्यादा' }).first().waitFor();
 
 // Candle शाळा: basics, one pattern per page with a real chart and last year's result
 await page.goto(`${BASE}#/candles`);

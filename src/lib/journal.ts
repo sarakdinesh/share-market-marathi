@@ -20,7 +20,19 @@ export interface JournalEntry {
   /** close automatically when daily prices reach the Stop Loss or Target */
   autoTrack?: boolean;
   exitReason?: 'stop' | 'target' | 'manual';
+  /** Intraday (same day), Delivery / swing (several days) or F&O */
+  segment?: TradeSegment;
+  /** what went wrong, ticked when closing the trade */
+  mistakes?: Mistake[];
+  /** all 5 pre-trade checklist questions were answered yes */
+  checklist?: boolean;
 }
+
+export type TradeSegment = 'intraday' | 'delivery' | 'fno';
+export const SEGMENTS: TradeSegment[] = ['intraday', 'delivery', 'fno'];
+
+export type Mistake = 'noPlan' | 'early' | 'movedStop' | 'noStop' | 'exitEarly' | 'oversize' | 'revenge' | 'fomo' | 'tip';
+export const MISTAKES: Mistake[] = ['noPlan', 'early', 'movedStop', 'noStop', 'exitEarly', 'oversize', 'revenge', 'fomo', 'tip'];
 
 export function riskAmount(e: Pick<JournalEntry, 'qty' | 'entry' | 'stop'>): number {
   return Math.abs(e.entry - e.stop) * e.qty;

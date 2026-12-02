@@ -54,6 +54,8 @@ export const tools = {
   'sb.desc.f.volume': 'त्या Candle चा Volume मागच्या {n} Candles च्या सरासरीच्या किमान {mult} पट असावा.',
   'sb.desc.f.trendLong': 'Close {n} Candles च्या SMA च्या वर असावा (Uptrend).',
   'sb.desc.f.trendShort': 'Close {n} Candles च्या SMA च्या खाली असावा (Downtrend).',
+  'sb.desc.f.rs': 'शेअर मागच्या {n} Candles मध्ये NIFTY पेक्षा जास्त वाढलेला (Short साठी कमी) असावा.',
+  'sb.desc.f.market': 'NIFTY स्वतः {n} दिवसांच्या सरासरीच्या वर (Short साठी खाली) असावा.',
   'sb.desc.f.rsi': 'RSI ({n}) {min} ते {max} दरम्यान असावा.',
   'sb.desc.entryNext': 'अट Candle बंद झाल्यावर तपासली जाते आणि Entry पुढच्या Candle च्या Open ला घेतली जाते.',
   'sb.desc.stop.atr': 'Stop Loss: Entry पासून {mult} × ATR ({n}) अंतरावर.',

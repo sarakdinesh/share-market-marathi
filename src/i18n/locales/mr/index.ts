@@ -15,5 +15,6 @@ import { eod } from './eod';
 import { practical } from './practical';
 import { earn } from './earn';
 import { guides } from './guides';
+import { edge } from './edge';
 
-export const mr = { ...common, ...screens, ...setups, ...charts, ...tools, ...patterns, ...eod, ...practical, ...earn, ...guides } as const;
+export const mr = { ...common, ...screens, ...setups, ...charts, ...tools, ...patterns, ...eod, ...practical, ...earn, ...guides, ...edge } as const;

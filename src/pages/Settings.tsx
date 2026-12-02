@@ -5,6 +5,40 @@ import { Field, Notice, NumInput, PageHeader } from '../components/ui';
 import type { Costs } from '../lib/strategy';
 import { PublishedCard } from '../components/PublishedCard';
 import { InstallCard } from '../components/InstallCard';
+import { BackupCard } from '../components/BackupCard';
+import { DEFAULT_GUARD, type GuardSettings } from '../lib/riskGuard';
+
+const GUARD_FIELDS: (keyof GuardSettings)[] = ['maxOpen', 'maxPerDay', 'maxLossesPerDay', 'dailyLossPct', 'monthlyLossPct', 'maxOpenRiskPct'];
+const GUARD_LABEL = {
+  maxOpen: 'guard.set.maxOpen',
+  maxPerDay: 'guard.set.maxPerDay',
+  maxLossesPerDay: 'guard.set.maxLosses',
+  dailyLossPct: 'guard.set.dailyLossPct',
+  monthlyLossPct: 'guard.set.monthlyLossPct',
+  maxOpenRiskPct: 'guard.set.maxOpenRiskPct',
+} as const;
+
+function GuardSettingsCard() {
+  const { settings, updateSettings } = useStore();
+  const [g, setG] = useState<GuardSettings>({ ...DEFAULT_GUARD, ...settings.guard });
+  const [saved, setSaved] = useState(false);
+  const valid = GUARD_FIELDS.every((k) => Number.isFinite(g[k]) && g[k] > 0);
+  return (
+    <section className="card">
+      <h2>{t('guard.settings')}</h2>
+      <p className="small muted">{t('guard.set.hint')}</p>
+      <div className="form-grid">
+        {GUARD_FIELDS.map((k) => (
+          <Field key={k} label={t(GUARD_LABEL[k])}>
+            <NumInput value={g[k]} min={1} onChange={(v) => { setSaved(false); setG({ ...g, [k]: v }); }} />
+          </Field>
+        ))}
+      </div>
+      <button className="btn primary" disabled={!valid} onClick={() => { updateSettings({ guard: g }); setSaved(true); }}>{t('common.save')}</button>
+      {saved && <Notice tone="ok">{t('set.saved')}</Notice>}
+    </section>
+  );
+}
 
 export function SettingsPage() {
   const { settings, updateSettings, clearAll, saveJournal } = useStore();
@@ -50,6 +84,8 @@ export function SettingsPage() {
         </button>
         {saved && <Notice tone="ok">{t('set.saved')}</Notice>}
       </section>
+      <GuardSettingsCard />
+      <BackupCard />
       <section className="card">
         <h2>{t('set.data')}</h2>
         <label className="check">

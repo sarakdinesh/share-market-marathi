@@ -18,7 +18,14 @@ const BASE = `http://localhost:${PORT}/`;
 const OUT = 'screenshots';
 mkdirSync(OUT, { recursive: true });
 
-const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'pipe' });
+const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'pipe', detached: true });
+const stopServer = () => {
+  try {
+    process.kill(-server.pid);
+  } catch {
+    /* already gone */
+  }
+};
 await new Promise((res, rej) => {
   server.stdout.on('data', (d) => d.toString().includes('Local') && res());
   server.on('exit', (c) => rej(new Error(`preview exited ${c}`)));
@@ -141,9 +148,10 @@ await audit('13-home');
 
 check(consoleErrors.length === 0, `no console errors${consoleErrors.length ? ': ' + consoleErrors.join(' | ') : ''}`);
 await browser.close();
-server.kill();
+stopServer();
 if (failures.length) {
   console.error(`\n${failures.length} check(s) failed`);
   process.exit(1);
 }
 console.log('\nAll flow checks passed.');
+process.exit(0);

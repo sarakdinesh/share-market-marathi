@@ -129,8 +129,12 @@ export interface PayoffSummary {
 export function summarize(pos: Position): PayoffSummary {
   const strikes = pos.legs.map((l) => l.strike);
   const ref = strikes.length ? strikes : [pos.spot];
-  const lo = Math.max(0.01, Math.min(pos.spot, ...ref) * 0.7);
-  const hi = Math.max(pos.spot, ...ref) * 1.3;
+  // Show the interesting region: around spot and strikes, a few % beyond the outer strikes.
+  const minK = Math.min(pos.spot, ...ref);
+  const maxK = Math.max(pos.spot, ...ref);
+  const pad = Math.max(pos.spot * 0.04, (maxK - minK) * 1.2);
+  const lo = Math.max(0.01, minK - pad);
+  const hi = maxK + pad;
   // Slopes beyond the outermost strikes decide unlimited profit/loss.
   const unitsAbove = pos.legs.reduce((a, l) => a + (l.type === 'CE' ? sign(l.side) * l.lots : 0), 0);
   // Evaluate at 0 and all strikes; payoff is piecewise linear with kinks at strikes.

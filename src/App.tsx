@@ -118,12 +118,24 @@ export function App() {
       </header>
       <main className="content">{page}</main>
       <nav className="tabbar" aria-label={t('nav.aria')}>
-        {TABS.map((tab) => (
-          <a key={tab.path} href={`#${tab.path}`} className={tab.match.includes(top) ? 'active' : ''}>
-            <Icon name={tab.icon} />
-            <span>{t(tab.key)}</span>
-          </a>
-        ))}
+        {TABS.map((tab) => {
+          const on = tab.match.includes(top);
+          return (
+            <a
+              key={tab.path}
+              href={`#${tab.path}`}
+              className={on ? 'active' : ''}
+              aria-current={on ? 'page' : undefined}
+              onClick={() => {
+                // like a phone app: tapping a tab opens its first screen at the top
+                if (on && location.hash === `#${tab.path}`) window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            >
+              <span className="tab-icon"><Icon name={tab.icon} size={22} /></span>
+              <span>{t(tab.key)}</span>
+            </a>
+          );
+        })}
       </nav>
     </div>
   );

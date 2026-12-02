@@ -17,14 +17,15 @@ import { OptionsLab } from './pages/OptionsLab';
 import { MorePage } from './pages/More';
 import { SettingsPage } from './pages/Settings';
 import { PatternsPage } from './pages/Patterns';
+import { PositionSizePage } from './pages/PositionSize';
+import { DrillPage } from './pages/Drill';
 import { Icon } from './components/Icon';
 
 const TABS: { path: string; key: MessageKey; icon: string; match: string[] }[] = [
-  { path: '/', key: 'nav.home', icon: 'home', match: [''] },
-  { path: '/setups', key: 'nav.setups', icon: 'radar', match: ['setups'] },
-  { path: '/learn', key: 'nav.learn', icon: 'book', match: ['learn', 'glossary', 'patterns'] },
-  { path: '/options', key: 'nav.options', icon: 'curve', match: ['options'] },
-  { path: '/more', key: 'nav.more', icon: 'grid', match: ['more', 'import', 'strategy', 'backtest', 'journal', 'settings'] },
+  { path: '/', key: 'nav.today', icon: 'home', match: ['', 'setups'] },
+  { path: '/journal', key: 'nav.practice', icon: 'journal', match: ['journal'] },
+  { path: '/learn', key: 'nav.learn', icon: 'book', match: ['learn', 'glossary', 'patterns', 'drill'] },
+  { path: '/more', key: 'nav.more', icon: 'grid', match: ['more', 'import', 'strategy', 'backtest', 'settings', 'options', 'size'] },
 ];
 
 export function App() {
@@ -70,6 +71,12 @@ export function App() {
       break;
     case 'options':
       page = <OptionsLab query={route.query} />;
+      break;
+    case 'size':
+      page = <PositionSizePage />;
+      break;
+    case 'drill':
+      page = <DrillPage />;
       break;
     case 'more':
       page = <MorePage />;

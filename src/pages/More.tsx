@@ -1,36 +1,46 @@
 import { t, type MessageKey } from '../i18n';
-import { PageHeader } from '../components/ui';
+import { Notice, PageHeader } from '../components/ui';
 import { Icon } from '../components/Icon';
 
-const ITEMS: { href: string; icon: string; title: MessageKey; desc: MessageKey }[] = [
+type Item = { href: string; icon: string; title: MessageKey; desc: MessageKey };
+const TOOLS: Item[] = [
+  { href: '#/setups', icon: 'radar', title: 'nav.allSetups', desc: 'more.setups' },
+  { href: '#/size', icon: 'build', title: 'nav.size', desc: 'more.size' },
   { href: '#/import', icon: 'upload', title: 'nav.import', desc: 'more.import' },
-  { href: '#/strategy', icon: 'build', title: 'nav.strategy', desc: 'more.strategy' },
   { href: '#/backtest', icon: 'flask', title: 'nav.backtest', desc: 'more.backtest' },
-  { href: '#/journal', icon: 'journal', title: 'nav.journal', desc: 'more.journal' },
-  { href: '#/options', icon: 'curve', title: 'nav.optionsLab', desc: 'more.options' },
-  { href: '#/patterns', icon: 'logo', title: 'nav.patterns', desc: 'more.patterns' },
-  { href: '#/glossary', icon: 'search', title: 'nav.glossary', desc: 'more.glossary' },
+  { href: '#/strategy', icon: 'build', title: 'nav.strategy', desc: 'more.strategy' },
   { href: '#/settings', icon: 'gear', title: 'nav.settings', desc: 'more.settings' },
 ];
+const ADVANCED: Item[] = [{ href: '#/options', icon: 'curve', title: 'nav.optionsLab', desc: 'more.options' }];
+
+function Menu({ items }: { items: Item[] }) {
+  return (
+    <ul className="menu">
+      {items.map((i) => (
+        <li key={i.href}>
+          <a href={i.href}>
+            <Icon name={i.icon} />
+            <div className="grow">
+              <b>{t(i.title)}</b>
+              <div className="small muted">{t(i.desc)}</div>
+            </div>
+            <Icon name="arrow" />
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 export function MorePage() {
   return (
     <div className="page">
       <PageHeader title={t('nav.more')} />
-      <ul className="menu">
-        {ITEMS.map((i) => (
-          <li key={i.href}>
-            <a href={i.href}>
-              <Icon name={i.icon} />
-              <div className="grow">
-                <b>{t(i.title)}</b>
-                <div className="small muted">{t(i.desc)}</div>
-              </div>
-              <Icon name="arrow" />
-            </a>
-          </li>
-        ))}
-      </ul>
+      <h2 className="group-title">{t('more.group.tools')}</h2>
+      <Menu items={TOOLS} />
+      <h2 className="group-title">{t('more.group.advanced')}</h2>
+      <Notice tone="warn">{t('more.advancedNote')}</Notice>
+      <Menu items={ADVANCED} />
     </div>
   );
 }

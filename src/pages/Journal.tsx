@@ -4,6 +4,9 @@ import { useStore } from '../store';
 import { Field, Notice, NumInput, PageHeader, Stat } from '../components/ui';
 import { type JournalEntry, journalStats, pnl, rMultiple, rewardAmount, riskAmount, sizeForRisk, validateTrade } from '../lib/journal';
 import { go } from '../router';
+import { PathCard, usePath } from '../components/PathCard';
+import { EquityCurve } from '../components/EquityCurve';
+import { equityCurve, isReal, maxDrawdown } from '../lib/readiness';
 
 const MOODS: NonNullable<JournalEntry['mood']>[] = ['calm', 'fearful', 'greedy', 'impatient'];
 
@@ -12,26 +15,44 @@ export function JournalPage({ query }: { query: URLSearchParams }) {
   const prefill = query.get('new') === '1';
   const [showForm, setShowForm] = useState(prefill);
   const [closing, setClosing] = useState<string | null>(null);
-  const stats = journalStats(journal);
-  const open = journal.filter((j) => j.status === 'open');
-  const closed = journal.filter((j) => j.status === 'closed').sort((a, b) => (b.closedAt ?? 0) - (a.closedAt ?? 0));
+  const [mode, setMode] = useState<'paper' | 'real'>('paper');
+  const path = usePath();
+  const mine = journal.filter((j) => (mode === 'real') === isReal(j));
+  const stats = journalStats(mine);
+  const curve = equityCurve(mine);
+  const open = mine.filter((j) => j.status === 'open');
+  const closed = mine.filter((j) => j.status === 'closed').sort((a, b) => (b.closedAt ?? 0) - (a.closedAt ?? 0));
 
   return (
     <div className="page">
-      <PageHeader title={t('jr.title')} sub={t('jr.sub')} back="#/more" />
+      <PageHeader title={t('pr.title')} sub={t('pr.sub')} />
+      <PathCard full />
+      <div className="filters" role="tablist">
+        {(['paper', 'real'] as const).map((m) => (
+          <button key={m} role="tab" aria-selected={mode === m} className={`pill ${mode === m ? 'on' : ''}`} onClick={() => setMode(m)}>{t(`pr.tab.${m}`)}</button>
+        ))}
+      </div>
+      {mode === 'real' && <Notice tone="info">{t('pr.realNote')}</Notice>}
       <div className="stats">
         <Stat label={t('jr.stat.net')} value={inr(stats.net)} tone={stats.net >= 0 ? 'gain' : 'loss'} />
         <Stat label={t('jr.stat.closed')} value={String(stats.closed)} />
         <Stat label={t('bt.winRate')} value={pct(stats.winRate, 1)} />
         <Stat label={t('bt.avgR')} value={`${fmtNum(stats.avgR, 2)}R`} />
         <Stat label={t('jr.stat.plan')} value={pct(stats.planRate, 0)} />
+        <Stat label={t('pr.drawdown')} value={inr(maxDrawdown(curve))} />
       </div>
+      <section className="card">
+        <h2>{t('pr.curve')}</h2>
+        <EquityCurve points={curve} />
+      </section>
       {!showForm && <button className="btn primary" onClick={() => setShowForm(true)}>{t('jr.add')}</button>}
       {showForm && (
         <NewTrade
           query={prefill ? query : new URLSearchParams()}
           capital={settings.costs.capital}
           riskPct={settings.costs.riskPct}
+          defaultMode={mode}
+          ready={path.stage === 3}
           onCancel={() => {
             setShowForm(false);
             if (prefill) go('/journal');
@@ -52,6 +73,7 @@ export function JournalPage({ query }: { query: URLSearchParams }) {
             <TradeHead e={e} />
             <p className="small">{t('jr.riskLine', { risk: riskAmount(e), reward: rewardAmount(e), pct: (riskAmount(e) / settings.costs.capital) * 100 })}</p>
             {e.reason && <p className="small muted">{t('jr.reasonLabel', { text: e.reason })}</p>}
+            {e.autoTrack && <p className="small muted">{t('pr.auto')}</p>}
             {closing === e.id ? (
               <CloseForm
                 e={e}
@@ -84,6 +106,7 @@ export function JournalPage({ query }: { query: URLSearchParams }) {
                 {t('jr.result', { exit: e.exit!, pnl: p, r: r ?? 0 })}
               </p>
               <p className="small muted">
+                {e.exitReason === 'stop' || e.exitReason === 'target' ? `${t(`pr.exit.${e.exitReason}`, { ts: e.closedAt! })} · ` : ''}
                 {t(e.followedPlan ? 'jr.followed.yes' : 'jr.followed.no')}
                 {e.mood && ` · ${t(`jr.mood.${e.mood}`)}`}
               </p>
@@ -110,7 +133,9 @@ function TradeHead({ e }: { e: JournalEntry }) {
   );
 }
 
-function NewTrade({ query, capital, riskPct, onSave, onCancel }: { query: URLSearchParams; capital: number; riskPct: number; onSave: (e: JournalEntry) => void; onCancel: () => void }) {
+function NewTrade({ query, capital, riskPct, defaultMode, ready, onSave, onCancel }: { query: URLSearchParams; capital: number; riskPct: number; defaultMode: 'paper' | 'real'; ready: boolean; onSave: (e: JournalEntry) => void; onCancel: () => void }) {
+  const [mode, setMode] = useState<'paper' | 'real'>(defaultMode);
+  const [auto, setAuto] = useState(true);
   const n = (k: string) => (query.get(k) != null ? Number(query.get(k)) : NaN);
   const [symbol, setSymbol] = useState(query.get('symbol') ?? '');
   const [side, setSide] = useState<'long' | 'short'>((query.get('side') as 'long' | 'short') ?? 'long');
@@ -135,6 +160,8 @@ function NewTrade({ query, capital, riskPct, onSave, onCancel }: { query: URLSea
       setupId: query.get('setup') ?? undefined,
       reason: reason.trim(),
       status: 'open',
+      mode,
+      autoTrack: mode === 'paper' && auto,
     };
     const errs = validateTrade(e);
     setErrors(errs);
@@ -145,6 +172,13 @@ function NewTrade({ query, capital, riskPct, onSave, onCancel }: { query: URLSea
     <section className="card">
       <h2>{t('jr.new')}</h2>
       {query.get('setup') && <Notice tone="info">{t('jr.fromSetup')}</Notice>}
+      <Field label={t('pr.mode')}>
+        <select value={mode} onChange={(ev) => setMode(ev.target.value as 'paper' | 'real')}>
+          <option value="paper">{t('pr.mode.paper')}</option>
+          <option value="real">{t('pr.mode.real')}</option>
+        </select>
+      </Field>
+      {mode === 'real' && !ready && <Notice tone="warn">{t('pr.realNotReady')}</Notice>}
       <div className="form-grid">
         <Field label={t('jr.symbol')}><input value={symbol} onChange={(e) => setSymbol(e.target.value)} className="mono" /></Field>
         <Field label={t('sb.direction')}>
@@ -160,6 +194,12 @@ function NewTrade({ query, capital, riskPct, onSave, onCancel }: { query: URLSea
           <NumInput value={qty} onChange={setQty} step="1" min={1} />
         </Field>
       </div>
+      {mode === 'paper' && (
+        <label className="check">
+          <input type="checkbox" checked={auto} onChange={(ev) => setAuto(ev.target.checked)} />
+          <span>{t('pr.auto')}</span>
+        </label>
+      )}
       <Field label={t('jr.reason')}><textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2} placeholder={t('jr.reason.ph')} /></Field>
       {errors.map((k) => <Notice key={k} tone="error">{t(k as MessageKey)}</Notice>)}
       <div className="row">
@@ -192,7 +232,7 @@ function CloseForm({ e, onSave, onCancel }: { e: JournalEntry; onSave: (e: Journ
       {!ok && <p className="small muted">{t('jr.exit.hint')}</p>}
       <div className="row">
         <button className="btn ghost" onClick={onCancel}>{t('common.cancel')}</button>
-        <button className="btn primary grow" disabled={!ok} onClick={() => onSave({ ...e, status: 'closed', exit, closedAt: Date.now(), followedPlan: followed, mood, lesson: lesson.trim() })}>
+        <button className="btn primary grow" disabled={!ok} onClick={() => onSave({ ...e, status: 'closed', exit, closedAt: Date.now(), followedPlan: followed, mood, lesson: lesson.trim(), exitReason: 'manual' })}>
           {t('jr.closeSave')}
         </button>
       </div>

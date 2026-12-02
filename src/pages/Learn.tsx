@@ -17,8 +17,12 @@ export function LearnPage() {
       <div className="progress" aria-label={t('learn.progress')}>
         <div style={{ width: `${(done / all.length) * 100}%` }} />
       </div>
+      <a className="card accent-card drill-cta" href="#/drill">
+        <b>{t('nav.drill')}</b>
+        <span className="small">{t('more.drill')}</span>
+      </a>
       <div className="row wrap">
-        <a className="btn primary" href="#/patterns"><Icon name="logo" />{t('nav.patterns')}</a>
+        <a className="btn ghost" href="#/patterns"><Icon name="logo" />{t('nav.patterns')}</a>
         <a className="btn ghost" href="#/glossary"><Icon name="search" />{t('nav.glossary')}</a>
       </div>
       {LEVELS.map((lv) => (

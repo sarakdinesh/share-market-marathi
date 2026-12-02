@@ -20,6 +20,20 @@ trading terms stay in English exactly as traders see them in Kite (Stop Loss, St
 | Paper Trading Journal | Log trades from a setup or by hand, risk in ₹ and % of capital, close with exit, mood, whether the plan was followed, lesson learned |
 | Options Lab | Presets (Long Call/Put, spreads, Short Straddle, Iron Condor) or legs from today's setup; payoff at expiry and today, Breakeven, max profit/loss, Greeks, Marathi explanations and risk warnings; clearly labelled hypothetical example when no fresh premiums exist |
 
+## Using it to practise for real trading
+
+* **आज** (Today): market mood from NIFTY 50, today's matched share setups as trade ideas with Entry, Stop Loss,
+  Target and a quantity sized so a Stop Loss hit costs at most your risk % (default 1% of capital), plus stocks close to a Breakout.
+* **सराव** (Practice): "सराव सुरू करा" adds a paper trade that closes itself when daily prices reach the Stop Loss or Target
+  (Stop Loss assumed if one candle touches both). Win rate, average R, plan discipline, the running profit/loss line and the largest fall.
+* **The path शिका → सराव → छोटे खरे व्यवहार**: real money is suggested only after the beginner lessons and at least 30 practice
+  trades with a net profit, average R above 0 and the plan followed at least 80% of the time. Real trades are logged separately
+  (the app never places orders).
+* **तुम्ही काय कराल?**: decide on real past 20-day High Breakouts, then see what the next 15 days did.
+* **किती शेअर्स घ्यायचे?**: position size calculator. Futures and Options sit under "Advanced" with a risk note.
+
+No setup guarantees a profit; the app says so wherever it shows a trade idea.
+
 ## Real daily data (NSE / BSE)
 
 The GitHub Pages workflow runs on weekdays at 18:15 and 21:00 IST. It downloads the official end-of-day

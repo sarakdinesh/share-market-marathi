@@ -1,28 +1,53 @@
 import { fmtDate, t, weekday } from '../i18n';
 import { useStore } from '../store';
-import { Notice, StatusBadge } from '../components/ui';
-import { Icon } from '../components/Icon';
+import { Notice } from '../components/ui';
 import { M } from '../components/Msg';
 import { datasetFreshness } from '../lib/freshness';
-import { lessons } from '../content';
-import { ruleName } from './Setups';
-import { PublishedCard } from '../components/PublishedCard';
 import { isPublishedSource } from '../lib/bhavcopy';
+import { marketMood, todayPicks, watchList, type Pick } from '../lib/today';
+import { PublishedCard } from '../components/PublishedCard';
+import { PathCard } from '../components/PathCard';
+import type { JournalEntry } from '../lib/journal';
+import { ruleName } from './Setups';
 
+/** "आज": market mood, sized trade ideas from today's setups, and the learning path. */
 export function Home() {
-  const { setups, data, now, lessonProgress, journal, published } = useStore();
-  const matched = setups.filter((s) => s.status === 'matched');
+  const { setups, data, now, settings, journal, saveJournal, published, autoClosed } = useStore();
+  const { capital, riskPct } = settings.costs;
+  const mood = marketMood(data);
+  const picks = todayPicks(setups, settings.costs);
+  const watch = watchList(setups);
   const stale = data.datasets.filter((d) => !isPublishedSource(d.source)).map((d) => datasetFreshness(d, now)).filter((f) => f.stale);
-  const nextLesson = lessons().find((l) => !lessonProgress[l.id]?.done);
-  const openTrades = journal.filter((j) => j.status === 'open').length;
   const noData = data.datasets.length === 0 && published.status !== 'loading';
+  const practicing = new Set(journal.filter((j) => j.status === 'open' && j.setupId).map((j) => j.setupId));
+
+  const practice = (p: Pick) => {
+    const e: JournalEntry = {
+      id: `j-${Date.now()}`,
+      symbol: p.setup.symbol,
+      side: p.setup.bias === 'short' ? 'short' : 'long',
+      qty: p.qty,
+      entry: p.entry,
+      stop: p.stop,
+      target: p.target,
+      openedAt: p.setup.asOf ?? Date.now(),
+      setupId: p.setup.id,
+      reason: ruleName(p.setup.rule),
+      status: 'open',
+      mode: 'paper',
+      autoTrack: true,
+    };
+    saveJournal([e, ...journal]);
+  };
 
   return (
     <div className="page">
       <section className="hero">
         <p className="muted small">{t('home.today', { day: weekday(now), date: fmtDate(now) })}</p>
-        <h1>{t('home.greeting')}</h1>
-        <p>{t('home.intro')}</p>
+        <h1>{t('today.title')}</h1>
+        <p className="small">
+          {t('today.capital', { capital, pct: riskPct, risk: (capital * riskPct) / 100 })} · <a href="#/settings">{t('today.capital.edit')}</a>
+        </p>
       </section>
 
       {noData && (
@@ -31,48 +56,63 @@ export function Home() {
         </Notice>
       )}
       {stale.length > 0 && <Notice tone="warn"><M m={stale[0].msg!} /></Notice>}
-      <PublishedCard />
+      {autoClosed > 0 && <Notice tone="ok">{t('today.autoClosed', { n: autoClosed })} <a href="#/journal">{t('nav.practice')}</a></Notice>}
+
+      <section className={`card mood mood-${mood.mood}`}>
+        <h2>{t('today.mood.title')}</h2>
+        <p><M m={mood.msg} /></p>
+      </section>
 
       <section className="card">
         <div className="card-head">
-          <h2>{t('home.setups.title')}</h2>
-          <a href="#/setups" className="link">{t('common.seeAll')}</a>
+          <h2>{t('today.picks.title', { n: picks.length })}</h2>
+          <a href="#/setups" className="link">{t('nav.allSetups')}</a>
         </div>
-        {matched.length === 0 ? (
-          <p className="muted">{t('home.setups.none')}</p>
-        ) : (
-          <ul className="mini-list">
-            {matched.slice(0, 4).map((s) => (
-              <li key={s.id}>
-                <a href={`#/setups/${encodeURIComponent(s.id)}`}>
-                  <div className="grow">
-                    <b className="mono">{s.symbol}</b> <span className="muted small">{ruleName(s.rule)}</span>
-                    <div className="small"><M m={s.summary} /></div>
-                  </div>
-                  <StatusBadge s={s.status} />
-                </a>
-              </li>
-            ))}
-          </ul>
-        )}
+        <Notice tone="info">{t('today.honest', { pct: riskPct })}</Notice>
+        {picks.length > 0 && mood.mood === 'down' && <Notice tone="warn">{t('today.picks.downNote')}</Notice>}
+        {picks.length === 0 && <p className="muted">{t('today.picks.none')}</p>}
+        {picks.map((p) => (
+          <article key={p.setup.id} className="pick">
+            <div className="pick-head">
+              <b className="mono">{p.setup.symbol}</b>
+              <span className="small muted">{ruleName(p.setup.rule)}</span>
+              {p.confirmsTotal > 0 && <span className={`chip ${p.confirmsOk === p.confirmsTotal ? 'ok' : ''}`}>{t('today.pick.confirms', { ok: p.confirmsOk, total: p.confirmsTotal })}</span>}
+            </div>
+            <p className="pick-levels">{t('today.pick.levels', { entry: p.entry, stop: p.stop, target: p.target })}</p>
+            <p className="small"><b>{t('today.pick.size', { qty: p.qty, need: p.capitalNeeded })}</b></p>
+            <p className="small">{t('today.pick.risk', { risk: p.riskRs, reward: p.rewardRs, rr: p.rr })}</p>
+            {p.cappedByCapital && <p className="small muted">{t('today.pick.capped')}</p>}
+            <div className="row">
+              <a className="btn ghost" href={`#/setups/${encodeURIComponent(p.setup.id)}`}>{t('today.pick.details')}</a>
+              {practicing.has(p.setup.id) ? (
+                <span className="btn ghost done grow" aria-disabled="true">{t('today.pick.practicing')}</span>
+              ) : (
+                <button className="btn primary grow" onClick={() => practice(p)}>{t('today.pick.practice')}</button>
+              )}
+            </div>
+          </article>
+        ))}
       </section>
 
-      {nextLesson && (
-        <section className="card accent-card">
-          <p className="small muted">{t('home.learn.next')}</p>
-          <h2>{nextLesson.title}</h2>
-          <p className="small">{nextLesson.summary}</p>
-          <a className="btn primary" href={`#/learn/${nextLesson.id}`}>{t('home.learn.cta')}</a>
-        </section>
-      )}
-
-      <section className="quick-grid">
-        <a href="#/options" className="quick"><Icon name="curve" /><span>{t('nav.optionsLab')}</span></a>
-        <a href="#/backtest" className="quick"><Icon name="flask" /><span>{t('nav.backtest')}</span></a>
-        <a href="#/journal" className="quick"><Icon name="journal" /><span>{t('nav.journal')}</span>{openTrades > 0 && <em className="count">{openTrades}</em>}</a>
-        <a href="#/patterns" className="quick"><Icon name="logo" /><span>{t('nav.patterns')}</span></a>
-        <a href="#/glossary" className="quick"><Icon name="search" /><span>{t('nav.glossary')}</span></a>
+      <section className="card">
+        <h2>{t('today.watch.title')}</h2>
+        {watch.length === 0 && <p className="muted small">{t('today.watch.none')}</p>}
+        <ul className="mini-list">
+          {watch.map((s) => (
+            <li key={s.id}>
+              <a href={`#/setups/${encodeURIComponent(s.id)}`}>
+                <div className="grow">
+                  <b className="mono">{s.symbol}</b> <span className="muted small">{ruleName(s.rule)}</span>
+                  <div className="small"><M m={s.summary} /></div>
+                </div>
+              </a>
+            </li>
+          ))}
+        </ul>
       </section>
+
+      <PathCard />
+      <PublishedCard />
       <p className="disclaimer-line">{t('common.disclaimerShort')}</p>
     </div>
   );

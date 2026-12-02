@@ -345,3 +345,35 @@ details summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
 .pattern-index { display: flex; flex-wrap: wrap; gap: 6px; }
 .pattern-index a { font-size: 0.85rem; text-decoration: none; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
 .anatomy .gloss { font-size: 10px; fill: var(--muted); font-family: 'Noto Sans Devanagari', system-ui, sans-serif; }
+
+/* आज / सराव */
+.group-title { font-size: 1rem; margin: 18px 4px 6px; color: var(--muted); }
+.mood { border-left: 4px solid var(--border); }
+.mood-up { border-left-color: var(--gain); }
+.mood-down { border-left-color: var(--loss); }
+.mood-sideways { border-left-color: var(--sma); }
+.pick { border-top: 1px solid var(--border); padding: 12px 0 4px; }
+.pick:first-of-type { border-top: 0; }
+.pick-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
+.pick-head .chip { margin-left: auto; }
+.pick .pick-levels { font-variant-numeric: tabular-nums; margin: 6px 0 4px; font-weight: 600; }
+.pick p { margin: 2px 0; }
+.pick .row { margin-top: 8px; }
+.chip.ok { background: var(--ok-bg); color: var(--gain); }
+.btn.done { opacity: 0.75; pointer-events: none; }
+.path-steps { list-style: none; display: flex; gap: 6px; padding: 0; margin: 8px 0; }
+.path-steps li { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 0.8rem; text-align: center; color: var(--muted); }
+.path-steps .dot { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--border); font-weight: 700; background: var(--surface); }
+.path-steps .dot svg { width: 16px; height: 16px; }
+.path-steps li.done { color: var(--gain); }
+.path-steps li.done .dot { border-color: var(--gain); background: var(--ok-bg); }
+.path-steps li.now { color: var(--text); font-weight: 700; }
+.path-steps li.now .dot { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.equity { margin: 0; }
+.equity svg { width: 100%; height: auto; display: block; }
+.equity .zero { stroke: var(--border); stroke-dasharray: 3 3; }
+.equity .line { fill: none; stroke-width: 2.5; stroke-linejoin: round; }
+.equity .line.gain { stroke: var(--gain); }
+.equity .line.loss { stroke: var(--loss); }
+.size-result .big { font-size: 1.6rem; font-weight: 700; margin: 8px 0 2px; color: var(--accent); }
+.drill-cta { display: flex; flex-direction: column; gap: 2px; text-decoration: none; color: inherit; }

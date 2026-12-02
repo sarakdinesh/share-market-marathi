@@ -160,7 +160,7 @@ check(/या Backtest मध्ये \d+ व्यवहार झाले\. 
 
 // Extra screens: lesson with quiz, glossary search, journal from setup
 await page.goto(`${BASE}#/learn/i1-breakout`);
-await page.getByRole('heading', { name: 'प्रश्नमंजुषा' }).waitFor();
+await page.getByRole('heading', { name: 'समजले का? सराव प्रश्न' }).waitFor();
 await page.locator('.question').first().locator('.option').nth(0).click();
 await page.locator('.answer').first().waitFor();
 const lesson = await audit('10-lesson-quiz');
@@ -186,6 +186,35 @@ await page.goto(`${BASE}#/settings`);
 const eodSet = await audit('16-settings-nse-data');
 check(eodSet.includes('NSE चा दैनिक डेटा आपोआप आणा') && eodSet.includes('हक्क NSE आणि BSE कडे'), 'nse data: Settings switch and terms note');
 
+// Practical flow: आज → सराव सुरू करा → सराव page, chart practice, position size
+await page.goto(`${BASE}#/`);
+await page.locator('.pick').first().waitFor();
+const today = await audit('17-today');
+check(/Entry ₹[\d,.]+ · Stop Loss ₹[\d,.]+ · Target ₹[\d,.]+/.test(today) && /\d+ शेअर्स · लागणारी रक्कम ₹/.test(today), 'today: ideas show levels and a quantity sized to capital');
+check(today.includes('नफ्याची खात्री नाही') && today.includes('बाजाराचा मूड'), 'today: honest note and market mood');
+await page.getByRole('button', { name: 'सराव सुरू करा' }).first().click();
+await page.getByText('सराव चालू आहे').first().waitFor();
+check(await page.locator('.tabbar a').count() === 4, 'nav: four tabs');
+await page.locator('.tabbar a', { hasText: 'सराव' }).click();
+await page.getByRole('heading', { name: 'तुमचा मार्ग' }).waitFor();
+const prText = await audit('18-practice');
+check(prText.includes('आपोआप: Stop Loss किंवा Target लागला की बंद होईल') && prText.includes('किमान 30 सराव व्यवहार'), 'practice: auto-tracked trade and readiness checks');
+await page.goto(`${BASE}#/drill`);
+await page.getByRole('button', { name: 'व्यवहार घेईन' }).click();
+await page.getByRole('button', { name: 'पुढचा चार्ट' }).waitFor();
+const drillText = await audit('19-drill');
+check(/R (नफा|तोटा)|दोन्ही लागले नाहीत/.test(drillText) && drillText.includes('तुमचा निकाल'), 'drill: decision then the real outcome');
+await page.goto(`${BASE}#/size`);
+const sizeInputs = page.locator('input[type=number]');
+await sizeInputs.nth(2).fill('500');
+await sizeInputs.nth(3).fill('490');
+await page.locator('.size-result .big').waitFor();
+const sizeText = await audit('20-size');
+check(sizeText.includes('100 शेअर्स घ्या'), 'size: ₹1,00,000 capital, 1% risk, ₹10 stop → 100 shares');
+await page.goto(`${BASE}#/more`);
+const moreText = await audit('21-more');
+check(moreText.includes('प्रगत (जास्त धोका)') && moreText.includes('10 पैकी 9'), 'more: Options under Advanced with the risk note');
+
 // Candlestick patterns: every pattern has a picture and Marathi reading
 await page.goto(`${BASE}#/patterns`);
 await page.locator('.pattern-card').first().waitFor();
@@ -203,7 +232,7 @@ await page.goto(`${BASE}#/patterns?id=morningStar`);
 await page.waitForTimeout(400);
 await page.screenshot({ path: `${OUT}/13b-pattern-morning-star.png` });
 await page.goto(`${BASE}#/learn/b2b-patterns1`);
-await page.getByRole('heading', { name: 'प्रश्नमंजुषा' }).waitFor();
+await page.getByRole('heading', { name: 'समजले का? सराव प्रश्न' }).waitFor();
 const pl = await audit('14-pattern-lesson');
 check(pl.includes('Hammer') && (await page.locator('svg rect.highlight').count()) >= 3, 'pattern lesson: pictures with highlighted pattern candles');
 await page.goto(`${BASE}#/`);

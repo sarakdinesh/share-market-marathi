@@ -229,6 +229,30 @@ await page.getByRole('heading', { name: 'आठवड्याचा आढा�
 const rvText = await audit('23-review');
 check(rvText.includes('पुढच्या आठवड्यात यावर लक्ष द्या'), 'practice: weekly review with a focus for next week');
 
+// Candle शाळा: basics, one pattern per page with a real chart and last year's result
+await page.goto(`${BASE}#/candles`);
+await page.getByRole('heading', { name: 'नियम 1: आधी Trend पाहा' }).waitFor();
+await audit('24-candles-basics');
+await page.getByRole('button', { name: 'पुढे' }).click();
+await page.getByRole('heading', { name: 'Marubozu' }).waitFor();
+await page.goto(`${BASE}#/candles?step=4`);
+await page.getByRole('heading', { name: 'Hammer', exact: true }).waitFor();
+const csText = await audit('25-candles-hammer');
+check(csText.includes('भाव कधी वर जाण्याची शक्यता') && csText.includes('खऱ्या चार्टवर') && /शेअर्सच्या रोजच्या Candles मध्ये हा पॅटर्न \d+ वेळा/.test(csText), 'candles: story, up/down, real chart and last-year result');
+await page.getByRole('button', { name: 'हा पॅटर्न समजला' }).click();
+check(await page.getByText('1 / 19 पॅटर्न समजले').isVisible(), 'candles: progress is remembered');
+await page.goto(`${BASE}#/candles?step=20`); 
+await page.getByRole('heading', { name: 'मागच्या वर्षीचा निकाल एका नजरेत' }).waitFor();
+// Intraday shares and F&O start
+await page.goto(`${BASE}#/intraday`);
+await page.getByRole('heading', { name: 'Intraday चे 7 नियम' }).waitFor();
+const inText = await audit('26-intraday');
+check(/Intraday साठी योग्य, एकूण \d+ पैकी/.test(inText) && inText.includes('KONKANSTEEL'), 'intraday: list from daily data with reasons');
+await page.goto(`${BASE}#/fno`);
+await page.getByRole('heading', { name: 'किती पैसे लागतील? (कॅल्क्युलेटर)' }).waitFor();
+const fnoText = await audit('27-fno');
+check(fnoText.includes('93%') && fnoText.includes('₹18,75,000.00'), 'fno: honest numbers and the Lot calculator');
+
 // Installable app: manifest, icons and offline service worker (separate context, service workers allowed)
 {
   const c2 = await browser.newContext({ ...devices['iPhone 13'] });

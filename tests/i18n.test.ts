@@ -19,6 +19,7 @@ function srcFiles(dir: string): string[] {
 
 /** Values that are intentionally only standard English trading labels (as shown in Kite). */
 const ENGLISH_ONLY = new Set([
+  'intra.move',
   'cat.equity', 'cat.futures', 'cat.options', 'segment.EQ', 'segment.FUT', 'segment.IDX', 'nav.options', 'nav.strategy',
   'nav.backtest', 'nav.journal', 'nav.optionsLab', 'sb.title', 'bt.title', 'bt.strategy', 'jr.title', 'jr.symbol', 'lab.title',
   'lab.preset.longCall', 'lab.preset.longPut', 'lab.preset.bullCallSpread', 'lab.preset.bearPutSpread', 'lab.preset.shortStraddle',
@@ -44,7 +45,7 @@ describe('Marathi catalog', () => {
 
   it('contains every key referenced in the source code', () => {
     const missing: string[] = [];
-    const prefixes = /^(app|common|nav|more|fmt|month|weekday|interval|segment|status|cat|bias|level|data|onb|home|import|set|learn|lesson|quiz|glossary|setups|rule|setup|chart|explain|payoff|sb|tpl|bt|jr|journal|lab|opt|pat|pattern|eod|today|path|pr|size|drill|proof|rs|rv|pwa)\./;
+    const prefixes = /^(app|common|nav|more|fmt|month|weekday|interval|segment|status|cat|bias|level|data|onb|home|import|set|learn|lesson|quiz|glossary|setups|rule|setup|chart|explain|payoff|sb|tpl|bt|jr|journal|lab|opt|pat|pattern|eod|today|path|pr|size|drill|proof|rs|rv|pwa|cs|intra|fno)\./;
     for (const f of srcFiles('src')) {
       if (f.includes('locales')) continue;
       const text = readFileSync(f, 'utf8');

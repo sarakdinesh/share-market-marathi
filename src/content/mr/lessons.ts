@@ -1,4 +1,5 @@
 import type { Lesson, LessonChart } from '../types';
+import { patternLessonBeginner, patternLessonTwo, patternLessonThree } from './patternLessons';
 
 /** Small helper: build teaching candles from a list of closes. */
 function candles(start: number, closes: number[], vols?: number[], wick = 0.004): LessonChart['bars'] {
@@ -102,6 +103,7 @@ export const lessonsMr: Lesson[] = [
       },
     ],
   },
+  patternLessonBeginner,
   {
     id: 'b3-sr',
     level: 'beginner',
@@ -191,6 +193,8 @@ export const lessonsMr: Lesson[] = [
   },
 
   // ───────────────────────────── मध्यम (Intermediate)
+  patternLessonTwo,
+  patternLessonThree,
   {
     id: 'i1-breakout',
     level: 'intermediate',

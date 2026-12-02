@@ -16,12 +16,13 @@ import { JournalPage } from './pages/Journal';
 import { OptionsLab } from './pages/OptionsLab';
 import { MorePage } from './pages/More';
 import { SettingsPage } from './pages/Settings';
+import { PatternsPage } from './pages/Patterns';
 import { Icon } from './components/Icon';
 
 const TABS: { path: string; key: MessageKey; icon: string; match: string[] }[] = [
   { path: '/', key: 'nav.home', icon: 'home', match: [''] },
   { path: '/setups', key: 'nav.setups', icon: 'radar', match: ['setups'] },
-  { path: '/learn', key: 'nav.learn', icon: 'book', match: ['learn', 'glossary'] },
+  { path: '/learn', key: 'nav.learn', icon: 'book', match: ['learn', 'glossary', 'patterns'] },
   { path: '/options', key: 'nav.options', icon: 'curve', match: ['options'] },
   { path: '/more', key: 'nav.more', icon: 'grid', match: ['more', 'import', 'strategy', 'backtest', 'journal', 'settings'] },
 ];
@@ -54,6 +55,9 @@ export function App() {
       break;
     case 'glossary':
       page = <GlossaryPage initial={route.query.get('q') ?? ''} />;
+      break;
+    case 'patterns':
+      page = <PatternsPage focus={route.query.get('id') ?? undefined} />;
       break;
     case 'strategy':
       page = <StrategyPage editId={route.parts[1]} />;

@@ -326,3 +326,22 @@ details summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
 .trade-head { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
 .trade-head .small { flex-basis: 100%; }
 .close-form { background: var(--surface-2); border-radius: 10px; padding: 10px; }
+
+/* candlestick patterns */
+.highlight { fill: #facc15; fill-opacity: 0.22; stroke: #ca8a04; stroke-opacity: 0.8; stroke-dasharray: 4 3; }
+.pattern-card { scroll-margin-top: 72px; }
+.pattern-card h2 { margin-bottom: 2px; }
+.pattern-card .read { margin: 6px 0; padding-left: 20px; }
+.pattern-card .read li { margin: 3px 0; }
+.pattern-card dl { margin: 6px 0 0; }
+.pattern-card dt { font-weight: 700; margin-top: 8px; font-size: 0.92rem; }
+.pattern-card dd { margin: 2px 0 0; }
+.bias-bullish { color: var(--gain); }
+.bias-bearish { color: var(--loss); }
+.anatomy { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.anatomy svg { width: 100%; height: auto; display: block; }
+.anatomy .lbl { font-size: 12px; font-weight: 600; fill: var(--text); font-family: 'Noto Sans Devanagari', system-ui, sans-serif; }
+.anatomy .lead-line { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 2; }
+.pattern-index { display: flex; flex-wrap: wrap; gap: 6px; }
+.pattern-index a { font-size: 0.85rem; text-decoration: none; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+.anatomy .gloss { font-size: 10px; fill: var(--muted); font-family: 'Noto Sans Devanagari', system-ui, sans-serif; }

@@ -2,10 +2,11 @@ import { getLocale } from '../i18n';
 import type { GlossaryEntry, Lesson } from './types';
 import { glossaryMr } from './mr/glossary';
 import { lessonsMr } from './mr/lessons';
+import { patternGlossaryMr } from './mr/patterns';
 
 /** Lesson and glossary content per locale (kept apart from UI strings and from strategy logic). */
 const CONTENT = {
-  'mr-IN': { glossary: glossaryMr, lessons: lessonsMr },
+  'mr-IN': { glossary: [...glossaryMr, ...patternGlossaryMr], lessons: lessonsMr },
 } satisfies Record<ReturnType<typeof getLocale>, { glossary: GlossaryEntry[]; lessons: Lesson[] }>;
 
 export const glossary = () => CONTENT[getLocale()].glossary;

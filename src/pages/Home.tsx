@@ -67,6 +67,7 @@ export function Home() {
         <a href="#/options" className="quick"><Icon name="curve" /><span>{t('nav.optionsLab')}</span></a>
         <a href="#/backtest" className="quick"><Icon name="flask" /><span>{t('nav.backtest')}</span></a>
         <a href="#/journal" className="quick"><Icon name="journal" /><span>{t('nav.journal')}</span>{openTrades > 0 && <em className="count">{openTrades}</em>}</a>
+        <a href="#/patterns" className="quick"><Icon name="logo" /><span>{t('nav.patterns')}</span></a>
         <a href="#/glossary" className="quick"><Icon name="search" /><span>{t('nav.glossary')}</span></a>
       </section>
       <p className="disclaimer-line">{t('common.disclaimerShort')}</p>

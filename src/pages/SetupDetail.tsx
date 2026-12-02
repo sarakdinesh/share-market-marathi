@@ -86,7 +86,14 @@ export function SetupDetail({ id }: { id: string }) {
           />
           <h3>{t('setup.explain.title')}</h3>
           <ul className="explain">
-            {explanation.map((m, k) => <li key={k}><M m={m} /></li>)}
+            {explanation.map((m, k) => (
+              <li key={k}>
+                <M m={m} />
+                {m.key === 'explain.pattern' && (
+                  <> <a href={`#/patterns?id=${m.params?.id}`}>{t('pat.open')}</a></>
+                )}
+              </li>
+            ))}
           </ul>
         </section>
       )}

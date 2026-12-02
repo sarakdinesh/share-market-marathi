@@ -143,6 +143,27 @@ await page.getByRole('link', { name: 'Paper Trading Journal मध्ये न�
 await page.getByRole('button', { name: 'जतन करा' }).click();
 await page.getByText('उघडे व्यवहार (1)').waitFor();
 await audit('12-journal');
+
+// Candlestick patterns: every pattern has a picture and Marathi reading
+await page.goto(`${BASE}#/patterns`);
+await page.locator('.pattern-card').first().waitFor();
+const pat = await audit('13-patterns');
+const cards = await page.locator('.pattern-card').count();
+const pics = await page.locator('.pattern-card svg rect.highlight').count();
+check(cards === 19 && pics === 19, `patterns: 19 pattern cards, each with a highlighted picture (${cards}/${pics})`);
+check(pat.includes('चित्र कसे वाचायचे') && pat.includes('Hammer') && pat.includes('Morning Star'), 'patterns: Marathi how-to-read sections');
+const anat = await page.locator('.anatomy svg').count();
+check(anat >= 1, 'patterns: labelled candle anatomy diagram');
+const wide = await page.evaluate(() => [...document.querySelectorAll('.pattern-card svg')].filter((e) => e.getBoundingClientRect().right > window.innerWidth + 1).length);
+check(wide === 0, 'patterns: pictures fit the phone width');
+await page.screenshot({ path: `${OUT}/13a-patterns-top.png` });
+await page.goto(`${BASE}#/patterns?id=morningStar`);
+await page.waitForTimeout(400);
+await page.screenshot({ path: `${OUT}/13b-pattern-morning-star.png` });
+await page.goto(`${BASE}#/learn/b2b-patterns1`);
+await page.getByRole('heading', { name: 'प्रश्नमंजुषा' }).waitFor();
+const pl = await audit('14-pattern-lesson');
+check(pl.includes('Hammer') && (await page.locator('svg rect.highlight').count()) >= 3, 'pattern lesson: pictures with highlighted pattern candles');
 await page.goto(`${BASE}#/`);
 await audit('13-home');
 

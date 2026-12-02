@@ -75,6 +75,7 @@ export function LessonPage({ id }: { id: string }) {
                 notes={b.chart.notes?.map((n) => ({ ts: bars[n.i].ts, price: n.price, label: n.label, tone: n.tone }))}
                 showVwap={b.chart.showVwap}
                 smaPeriod={b.chart.sma}
+                highlight={b.chart.highlight}
                 height={240}
               />
               <p className="caption">{b.chart.caption}</p>

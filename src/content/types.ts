@@ -20,6 +20,8 @@ export interface LessonChart {
   notes?: { i: number; price: number; label: string; tone: 'good' | 'bad' | 'info' }[];
   showVwap?: boolean;
   sma?: number;
+  /** first and last bar index to frame (pattern candles) */
+  highlight?: [number, number];
 }
 
 export type Block =

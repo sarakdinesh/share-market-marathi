@@ -44,7 +44,7 @@ describe('Marathi catalog', () => {
 
   it('contains every key referenced in the source code', () => {
     const missing: string[] = [];
-    const prefixes = /^(app|common|nav|more|fmt|month|weekday|interval|segment|status|cat|bias|level|data|onb|home|import|set|learn|lesson|quiz|glossary|setups|rule|setup|chart|explain|payoff|sb|tpl|bt|jr|journal|lab|opt)\./;
+    const prefixes = /^(app|common|nav|more|fmt|month|weekday|interval|segment|status|cat|bias|level|data|onb|home|import|set|learn|lesson|quiz|glossary|setups|rule|setup|chart|explain|payoff|sb|tpl|bt|jr|journal|lab|opt|pat|pattern)\./;
     for (const f of srcFiles('src')) {
       if (f.includes('locales')) continue;
       const text = readFileSync(f, 'utf8');

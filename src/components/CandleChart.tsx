@@ -29,6 +29,10 @@ interface Props {
   title?: string;
   /** bars before this index are used only to compute indicators */
   startIndex?: number;
+  /** shade candles [from, to] (indices into the visible bars), e.g. a candlestick pattern */
+  highlight?: [number, number];
+  /** small picture mode: no dates on the x-axis and no usage hint */
+  compact?: boolean;
 }
 
 const toneVar: Record<string, string> = {
@@ -43,7 +47,7 @@ const toneVar: Record<string, string> = {
 
 const lbl = (l: Msg | string) => (typeof l === 'string' ? l : tm(l));
 
-export function CandleChart({ bars: all, intraday, lines = [], notes = [], showVwap, smaPeriod, height = 300, title, startIndex = 0 }: Props) {
+export function CandleChart({ bars: all, intraday, lines = [], notes = [], showVwap, smaPeriod, height = 300, title, startIndex = 0, highlight, compact }: Props) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
   const vw = useMemo(() => (showVwap ? vwap(all) : null), [all, showVwap]);
@@ -137,7 +141,17 @@ export function CandleChart({ bars: all, intraday, lines = [], notes = [], showV
             <text x={padL + plotW + 4} y={y(p) + 4} className="axis">{fmtNum(p, hi > 2000 ? 0 : 2)}</text>
           </g>
         ))}
-        {xLabels.map((l) => (
+        {highlight && (
+          <rect
+            x={x(highlight[0]) - step / 2}
+            y={2}
+            width={step * (highlight[1] - highlight[0] + 1)}
+            height={priceH - 4}
+            className="highlight"
+            rx={6}
+          />
+        )}
+        {!compact && xLabels.map((l) => (
           <text key={l.i} x={Math.min(x(l.i), padL + plotW - 30)} y={height - 4} className="axis" textAnchor="start">{l.text}</text>
         ))}
         {hasVol &&
@@ -198,7 +212,7 @@ export function CandleChart({ bars: all, intraday, lines = [], notes = [], showV
           ))}
         </ol>
       )}
-      <p className="chart-hint">{t('chart.hint')}</p>
+      {!compact && <p className="chart-hint">{t('chart.hint')}</p>}
     </figure>
   );
 }

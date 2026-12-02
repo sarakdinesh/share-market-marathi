@@ -8,6 +8,7 @@ const ITEMS: { href: string; icon: string; title: MessageKey; desc: MessageKey }
   { href: '#/backtest', icon: 'flask', title: 'nav.backtest', desc: 'more.backtest' },
   { href: '#/journal', icon: 'journal', title: 'nav.journal', desc: 'more.journal' },
   { href: '#/options', icon: 'curve', title: 'nav.optionsLab', desc: 'more.options' },
+  { href: '#/patterns', icon: 'logo', title: 'nav.patterns', desc: 'more.patterns' },
   { href: '#/glossary', icon: 'search', title: 'nav.glossary', desc: 'more.glossary' },
   { href: '#/settings', icon: 'gear', title: 'nav.settings', desc: 'more.settings' },
 ];

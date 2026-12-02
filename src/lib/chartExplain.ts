@@ -1,6 +1,7 @@
 import type { Bar, Msg } from './types';
 import { avgVolume, sma, vwap } from './indicators';
 import type { SetupResult } from './setups';
+import { detectPatterns } from './patterns';
 
 /** Plain-language (via Msg keys) reading of a chart for a setup. */
 export function explainChart(setup: SetupResult, bars: Bar[]): Msg[] {
@@ -21,6 +22,9 @@ export function explainChart(setup: SetupResult, bars: Bar[]): Msg[] {
   else if (upper / range >= 0.5) out.push({ key: 'explain.wick.upper' });
   else if (lower / range >= 0.5) out.push({ key: 'explain.wick.lower' });
   else out.push({ key: 'explain.body.small' });
+
+  const pat = detectPatterns(bars, i)[0];
+  if (pat) out.push({ key: 'explain.pattern', params: { name: `pattern.${pat.id}.short`, id: pat.id } });
 
   const av = avgVolume(bars, i, Math.min(20, i));
   if (b.volume != null && av != null && av > 0) {

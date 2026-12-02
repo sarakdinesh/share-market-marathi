@@ -25,12 +25,15 @@ import { IntradayPage } from './pages/IntradayPicks';
 import { FnoStartPage } from './pages/FnoStart';
 import { LabPage } from './pages/Lab';
 import { SearchPage } from './pages/Search';
+import { CoursePage } from './pages/Course';
+import { QuizPage } from './pages/Quiz';
+import { InvestPage } from './pages/Invest';
 import { Icon } from './components/Icon';
 
 const TABS: { path: string; key: MessageKey; icon: string; match: string[] }[] = [
   { path: '/', key: 'nav.today', icon: 'home', match: ['', 'setups', 'proof', 'lab'] },
   { path: '/journal', key: 'nav.practice', icon: 'journal', match: ['journal'] },
-  { path: '/learn', key: 'nav.learn', icon: 'book', match: ['learn', 'glossary', 'patterns', 'drill', 'candles'] },
+  { path: '/learn', key: 'nav.learn', icon: 'book', match: ['learn', 'glossary', 'patterns', 'drill', 'candles', 'course', 'quiz', 'invest'] },
   { path: '/more', key: 'nav.more', icon: 'grid', match: ['more', 'import', 'strategy', 'backtest', 'settings', 'options', 'size', 'intraday', 'fno'] },
 ];
 
@@ -83,6 +86,15 @@ export function App() {
       break;
     case 'search':
       page = <SearchPage symbol={route.query.get('s') ?? undefined} />;
+      break;
+    case 'course':
+      page = <CoursePage />;
+      break;
+    case 'quiz':
+      page = <QuizPage />;
+      break;
+    case 'invest':
+      page = <InvestPage />;
       break;
     case 'lab':
       page = <LabPage />;

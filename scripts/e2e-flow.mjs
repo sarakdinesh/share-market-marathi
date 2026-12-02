@@ -210,6 +210,7 @@ await page.getByRole('button', { name: 'व्यवहार घेईन' }).c
 await page.getByRole('button', { name: 'पुढचा चार्ट' }).waitFor();
 const drillText = await audit('19-drill');
 check(/R (नफा|तोटा)|दोन्ही लागले नाहीत/.test(drillText) && drillText.includes('तुमचा निकाल'), 'drill: decision then the real outcome');
+check(drillText.includes('का? प्रयोगशाळेच्या 3 अटी त्या दिवशी') && /[✓✕] (Volume|शेअर|बाजार|RSI)/.test(drillText), 'drill: explains why with the Lab conditions');
 await page.goto(`${BASE}#/size`);
 const sizeInputs = page.locator('input[type=number]');
 await sizeInputs.nth(2).fill('500');
@@ -288,6 +289,24 @@ await page.goto(`${BASE}#/fno`);
 await page.getByRole('heading', { name: 'किती पैसे लागतील? (कॅल्क्युलेटर)' }).waitFor();
 const fnoText = await audit('27-fno');
 check(fnoText.includes('93%') && fnoText.includes('₹18,75,000.00'), 'fno: honest numbers and the Lot calculator');
+
+// शिकणे: 30-day course with streak, pattern quiz, long-term investing
+await page.goto(`${BASE}#/learn`);
+await page.getByRole('link', { name: /30 दिवसांचा अभ्यासक्रम/ }).first().click();
+await page.getByRole('heading', { name: 'दिवस 1: शेअर बाजार म्हणजे काय' }).waitFor();
+for (const box of await page.locator('.course-steps input[type=checkbox]').all()) await box.check();
+await page.getByText('दिवस 1 पूर्ण! उद्या पुढचा दिवस.').waitFor();
+const courseText = await audit('32-course');
+check(courseText.includes('सलग 1 दिवस') && courseText.includes('30 पैकी 1 दिवस पूर्ण'), 'course: day done starts the streak');
+await page.goto(`${BASE}#/quiz`);
+await page.locator('.quiz-opt').first().click();
+await page.getByRole('button', { name: 'पुढचा प्रश्न' }).waitFor();
+const quizText = await audit('33-quiz');
+check(/(बरोबर|चूक)\. हा .+ आहे\./.test(quizText) && quizText.includes('कसा ओळखायचा') && quizText.includes('आतापर्यंत'), 'quiz: answer with an explanation and score');
+await page.goto(`${BASE}#/invest`);
+await page.getByRole('heading', { name: 'SIP कॅल्क्युलेटर' }).waitFor();
+const invText = await audit('34-invest');
+check(invText.includes('₹4,13,') && invText.includes('गुंतवणूक सल्ला नाही'), 'invest: SIP estimate with an honest note');
 
 // Installable app: manifest, icons and offline service worker (separate context, service workers allowed)
 {

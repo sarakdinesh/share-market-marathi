@@ -89,3 +89,30 @@ export function findDrills(data: MarketData): Drill[] {
   }
   return out;
 }
+
+export interface DrillCheck {
+  ok: boolean | null;
+  key: 'volume' | 'rs' | 'market' | 'rsi';
+  value?: number;
+}
+
+/**
+ * "का?": the three conditions the Setup Lab found useful (Volume, strength vs NIFTY, market trend), plus
+ * RSI, as they stood on the signal day. Explains a loss or a skipped winner in the Lab's own terms.
+ */
+export function drillWhy(d: Drill, bars: Bar[], bench?: Bar[]): DrillCheck[] {
+  const i = d.i;
+  const out: DrillCheck[] = [{ key: 'volume', ok: d.volX == null ? null : d.volX >= 1.5, value: d.volX ?? undefined }];
+  const k = bench ? bench.findIndex((b) => b.ts === bars[i].ts) : -1;
+  if (bench && k >= 63 && i >= 63) {
+    const rs = (bars[i].close / bars[i - 63].close - bench[k].close / bench[k - 63].close) * 100;
+    out.push({ key: 'rs', ok: rs > 0, value: rs });
+  } else out.push({ key: 'rs', ok: null });
+  if (bench && k >= 20) {
+    let s = 0;
+    for (let j = k - 19; j <= k; j++) s += bench[j].close;
+    out.push({ key: 'market', ok: bench[k].close > s / 20 });
+  } else out.push({ key: 'market', ok: null });
+  if (d.rsi != null) out.push({ key: 'rsi', ok: d.rsi <= 75, value: d.rsi });
+  return out;
+}

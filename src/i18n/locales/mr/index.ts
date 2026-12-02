@@ -17,5 +17,6 @@ import { earn } from './earn';
 import { guides } from './guides';
 import { edge } from './edge';
 import { search } from './search';
+import { learn2 } from './learn2';
 
-export const mr = { ...common, ...screens, ...setups, ...charts, ...tools, ...patterns, ...eod, ...practical, ...earn, ...guides, ...edge, ...search } as const;
+export const mr = { ...common, ...screens, ...setups, ...charts, ...tools, ...patterns, ...eod, ...practical, ...earn, ...guides, ...edge, ...search, ...learn2 } as const;

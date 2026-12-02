@@ -86,8 +86,6 @@ export const practical = {
   'drill.res.open': '{n:int} दिवसांत दोन्ही लागले नाहीत; शेवटचा भाव {exit:inr} ({r:num}R).',
   'drill.you.take': 'तुम्ही व्यवहार घेतला: तुमचा निकाल {r:num}R.',
   'drill.you.skip': 'तुम्ही व्यवहार टाळला: तुमचा निकाल 0R.',
-  'drill.tip.vol': 'लक्षात ठेवा: Volume कमी (1.5 पटपेक्षा कमी) असलेला Breakout अनेकदा फसतो.',
-  'drill.tip.rsi': 'लक्षात ठेवा: RSI 75 पेक्षा जास्त म्हणजे भाव आधीच खूप वाढलेला; उशिरा Entry धोक्याची.',
   'drill.next': 'पुढचा चार्ट',
   'drill.score': 'आतापर्यंत {n:int} निर्णय · तुमचा एकूण निकाल {r:num}R · सगळे घेतले असते तर {all:num}R',
   'drill.reset': 'पुन्हा सुरू करा',

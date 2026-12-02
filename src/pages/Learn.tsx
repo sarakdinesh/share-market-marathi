@@ -4,6 +4,9 @@ import { lessons } from '../content';
 import type { Level } from '../content/types';
 import { PageHeader } from '../components/ui';
 import { Icon } from '../components/Icon';
+import { courseMr } from '../content/mr/course';
+import { currentDay } from '../lib/course';
+import { useCourse } from './Course';
 
 const LEVELS: Level[] = ['beginner', 'intermediate', 'advanced'];
 
@@ -11,12 +14,21 @@ export function LearnPage() {
   const { lessonProgress } = useStore();
   const all = lessons();
   const done = all.filter((l) => lessonProgress[l.id]?.done).length;
+  const [course] = useCourse();
+  const day = currentDay(course);
   return (
     <div className="page">
       <PageHeader title={t('learn.title')} sub={t('learn.sub', { done, n: all.length })} />
       <div className="progress" aria-label={t('learn.progress')}>
         <div style={{ width: `${(done / all.length) * 100}%` }} />
       </div>
+      <a className="card accent-card drill-cta course-cta" href="#/course">
+        <b>{t('nav.course')}</b>
+        <span className="small">
+          {day > 30 ? t('course.finished') : `${t('course.today', { n: day })}: ${courseMr[day - 1].title}`}
+        </span>
+        <span className="small">{t('course.progress', { n: Object.keys(course.done).length })}</span>
+      </a>
       <a className="card accent-card drill-cta" href="#/candles">
         <b>{t('nav.candles')}</b>
         <span className="small">{t('cs.cta')}</span>
@@ -26,6 +38,8 @@ export function LearnPage() {
         <span className="small">{t('more.drill')}</span>
       </a>
       <div className="row wrap">
+        <a className="btn ghost" href="#/quiz">{t('nav.quiz')}</a>
+        <a className="btn ghost" href="#/invest">{t('nav.invest')}</a>
         <a className="btn ghost" href="#/patterns"><Icon name="logo" />{t('nav.patterns')}</a>
         <a className="btn ghost" href="#/intraday">{t('nav.intraday')}</a>
         <a className="btn ghost" href="#/fno">{t('nav.fno')}</a>

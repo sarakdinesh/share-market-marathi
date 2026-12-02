@@ -451,3 +451,26 @@ details summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
 .call-short { border-left: 4px solid var(--loss); }
 .call-avoid { border-left: 4px solid var(--muted); }
 .call .verdict { font-size: 1.1rem; }
+
+/* 30 दिवसांचा अभ्यासक्रम, क्विझ, चार्ट सरावात "का" */
+.course-cta { display: flex; flex-direction: column; gap: 2px; }
+.streak-card { display: flex; align-items: center; gap: 12px; }
+.streak-flame { font-size: 2rem; line-height: 1; }
+.course-steps { list-style: none; padding: 0; margin: 0; }
+.course-steps li { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--border); padding: 4px 0; }
+.course-steps li:first-child { border-top: 0; }
+.course-steps li .check { flex: 1; min-width: 0; }
+.course-steps li.done span { color: var(--muted); }
+.small-btn { padding: 6px 12px; min-height: 36px; font-size: 0.9rem; flex: none; }
+.day-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-bottom: 16px; }
+.day-cell { aspect-ratio: 1; min-height: 44px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+.day-cell.done { background: var(--ok-bg); color: var(--gain); border-color: transparent; }
+.day-cell.on { outline: 2px solid var(--accent); outline-offset: 1px; }
+.day-cell:disabled { opacity: 0.4; cursor: not-allowed; }
+.quiz-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
+.quiz-opt { min-height: 52px; white-space: normal; }
+.quiz-opt.right { background: var(--ok-bg); color: var(--gain); border-color: var(--gain); }
+.quiz-opt.wrong { background: var(--err-bg, var(--surface)); color: var(--loss); border-color: var(--loss); }
+.why-list { list-style: none; padding: 0; margin: 6px 0; }
+.why-list li { padding: 3px 0; }
+.drill-why { border-top: 1px solid var(--border); margin-top: 10px; padding-top: 6px; }

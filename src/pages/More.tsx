@@ -13,10 +13,13 @@ const TOOLS: Item[] = [
   { href: '#/settings', icon: 'gear', title: 'nav.settings', desc: 'more.settings' },
 ];
 const GUIDES: Item[] = [
+  { href: '#/course', icon: 'book', title: 'nav.course', desc: 'more.course' },
   { href: '#/search', icon: 'search', title: 'nav.search', desc: 'more.search' },
   { href: '#/candles', icon: 'logo', title: 'nav.candles', desc: 'more.candles' },
   { href: '#/intraday', icon: 'radar', title: 'nav.intraday', desc: 'more.intraday' },
   { href: '#/fno', icon: 'curve', title: 'nav.fno', desc: 'more.fno' },
+  { href: '#/quiz', icon: 'logo', title: 'nav.quiz', desc: 'more.quiz' },
+  { href: '#/invest', icon: 'curve', title: 'nav.invest', desc: 'more.invest' },
 ];
 const ADVANCED: Item[] = [{ href: '#/options', icon: 'curve', title: 'nav.optionsLab', desc: 'more.options' }];
 

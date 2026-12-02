@@ -90,6 +90,7 @@ async function main() {
 
   let added = 0;
   let blocked = 0;
+  const failed: string[] = [];
   let checkedThrough = eod.checkedThrough;
   for (const d of dates) {
     let eq = await nseEquity(d, watch);
@@ -108,6 +109,7 @@ async function main() {
           console.log(`${d}: no file on NSE or BSE${d < today ? ' (holiday)' : ' (not published yet)'}`);
         } else {
           blocked++;
+          failed.push(d);
           console.log(`${d}: download failed`);
         }
         await sleep(400);
@@ -123,8 +125,13 @@ async function main() {
     await sleep(400);
   }
 
+  // The exchanges answer a closed day with an error page rather than "not found". A weekday that failed on both
+  // exchanges while a later day downloaded fine was a market holiday.
+  const lastGood = eod.days[eod.days.length - 1]?.date ?? '';
+  for (const d of failed) if (d < lastGood) holidays.add(d);
+  if (failed.length) console.log(`holidays: ${failed.filter((d) => d < lastGood).join(', ') || '-'}`);
   eod = { ...eod, holidays: [...holidays].filter((h) => !eod.days.length || h >= eod.days[0].date).sort(), checkedThrough, updatedAt: now };
-  if (dates.length && added === 0 && blocked > 0) {
+  if (dates.length && added === 0 && blocked > 0 && failed.every((d) => d >= lastGood)) {
     console.error(`Could not download any file (${blocked} failed). Keeping the existing data.`);
     process.exit(1);
   }

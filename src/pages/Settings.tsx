@@ -3,6 +3,7 @@ import { LOCALES, t, type LocaleId } from '../i18n';
 import { useStore } from '../store';
 import { Field, Notice, NumInput, PageHeader } from '../components/ui';
 import type { Costs } from '../lib/strategy';
+import { PublishedCard } from '../components/PublishedCard';
 
 export function SettingsPage() {
   const { settings, updateSettings, clearAll, saveJournal } = useStore();
@@ -50,6 +51,11 @@ export function SettingsPage() {
       </section>
       <section className="card">
         <h2>{t('set.data')}</h2>
+        <label className="check">
+          <input type="checkbox" checked={settings.autoMarketData} onChange={(e) => updateSettings({ autoMarketData: e.target.checked })} />
+          <span>{t('eod.toggle')}</span>
+        </label>
+        <p className="small muted">{t('eod.toggle.hint')}</p>
         {!confirm ? (
           <button className="btn danger" onClick={() => setConfirm(true)}>{t('set.clear')}</button>
         ) : (
@@ -72,6 +78,7 @@ export function SettingsPage() {
         )}
         <button className="btn ghost" onClick={() => updateSettings({ onboarded: false })}>{t('set.replayOnboarding')}</button>
       </section>
+      <PublishedCard details />
       <section className="card">
         <h2>{t('set.about')}</h2>
         <p>{t('onb.disclaimer')}</p>

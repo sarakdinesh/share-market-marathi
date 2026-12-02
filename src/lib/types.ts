@@ -28,6 +28,8 @@ export interface Dataset {
   source: string;
   headers: string[]; // CSV headers exactly as supplied
   importedAt: number;
+  /** Weekdays the exchange was closed (known for published NSE/BSE data). */
+  holidays?: string[];
 }
 
 export interface OptionQuote {

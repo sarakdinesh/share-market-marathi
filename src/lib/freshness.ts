@@ -1,5 +1,6 @@
 import type { Dataset, Msg, OptionChain } from './types';
 import { DAY_MS, istDayKey, istParts, weekdaysBetween } from './time';
+import { isPublishedSource } from './bhavcopy';
 
 /**
  * Latest completed NSE/BSE session (IST) at `now`. Data is imported from files, not streamed,
@@ -26,7 +27,11 @@ export interface Freshness {
 
 export function datasetFreshness(d: Dataset, now: number): Freshness {
   const lastTs = d.bars[d.bars.length - 1].ts;
-  const behind = weekdaysBetween(istDayKey(lastTs), expectedSession(now));
+  const expected = expectedSession(now);
+  let behind = weekdaysBetween(istDayKey(lastTs), expected, d.holidays);
+  // The exchanges publish the day's bhavcopy in the evening; published data is not late before 21:30 IST.
+  const p = istParts(now);
+  if (behind === 1 && isPublishedSource(d.source) && expected === istDayKey(now) && p.hh * 60 + p.mm < 21 * 60 + 30) behind = 0;
   return {
     stale: behind > 0,
     sessionsBehind: behind,

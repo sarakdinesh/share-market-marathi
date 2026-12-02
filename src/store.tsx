@@ -5,19 +5,36 @@ import { DEFAULT_COSTS, STRATEGY_TEMPLATES, type Costs, type Strategy } from './
 import type { JournalEntry } from './lib/journal';
 import { scanAll, type SetupResult } from './lib/setups';
 import type { LocaleId } from './i18n';
+import { eodToDatasets, isPublishedSource, summarize, type PublishedEod, type PublishedSummary } from './lib/bhavcopy';
+
+export type PublishedState =
+  | { status: 'off' | 'loading' | 'missing' }
+  | { status: 'ok' | 'error'; summary?: PublishedSummary };
+
+/** Download the NSE/BSE daily data published next to the app (see scripts/fetch-eod.ts). */
+async function fetchPublished(): Promise<PublishedEod | 'missing'> {
+  const r = await fetch(`${import.meta.env.BASE_URL}data/eod.json`, { cache: 'no-cache' });
+  if (r.status === 404) return 'missing';
+  if (!r.ok) throw new Error(String(r.status));
+  const j = (await r.json()) as PublishedEod;
+  if (j?.v !== 1 || !Array.isArray(j.days)) throw new Error('format');
+  return j;
+}
 
 export interface Settings {
   locale: LocaleId;
   costs: Costs;
   lotSizes: Record<string, number>;
   onboarded: boolean;
+  autoMarketData: boolean;
 }
 
-const DEFAULT_SETTINGS: Settings = { locale: 'mr-IN', costs: DEFAULT_COSTS, lotSizes: {}, onboarded: false };
+const DEFAULT_SETTINGS: Settings = { locale: 'mr-IN', costs: DEFAULT_COSTS, lotSizes: {}, onboarded: false, autoMarketData: true };
 
 interface Store {
   ready: boolean;
   data: MarketData;
+  published: PublishedState;
   setups: SetupResult[];
   now: number;
   settings: Settings;
@@ -43,12 +60,59 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [strategies, setStrategies] = useState<Strategy[]>(() => loadLocal('smm.strategies', STRATEGY_TEMPLATES));
   const [lessonProgress, setLP] = useState<Store['lessonProgress']>(() => loadLocal('smm.lessons', {}));
   const [now, setNow] = useState(() => Date.now());
+  const [published, setPublished] = useState<PublishedState>(() => ({ status: settings.autoMarketData ? 'loading' : 'off' }));
 
   useEffect(() => {
     loadMarketData().then((d) => {
       setData(d);
       setReady(true);
     });
+  }, []);
+
+  useEffect(() => {
+    if (!ready) return;
+    if (!settings.autoMarketData) {
+      setPublished({ status: 'off' });
+      setData((cur) => {
+        if (!cur.datasets.some((d) => isPublishedSource(d.source))) return cur;
+        const next = { ...cur, datasets: cur.datasets.filter((d) => !isPublishedSource(d.source)) };
+        saveMarketData(next);
+        return next;
+      });
+      return;
+    }
+    let cancelled = false;
+    setPublished({ status: 'loading' });
+    fetchPublished()
+      .then((eod) => {
+        if (cancelled) return;
+        if (eod === 'missing') return setPublished({ status: 'missing' });
+        const summary = summarize(eod) ?? undefined;
+        const fresh = eodToDatasets(eod);
+        setData((cur) => {
+          // A symbol the user imported themselves keeps their own file; published data never overwrites it.
+          const own = new Set(cur.datasets.filter((d) => !isPublishedSource(d.source)).map((d) => d.id));
+          const next = mergeMarketData(cur, { datasets: fresh.filter((d) => !own.has(d.id)), chains: [] });
+          saveMarketData(next);
+          return next;
+        });
+        setNow(Date.now());
+        setPublished({ status: 'ok', summary });
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setPublished({ status: 'error', summary: loadLocal<PublishedSummary | undefined>('smm.eodSummary', undefined) });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [ready, settings.autoMarketData]);
+
+  useEffect(() => {
+    if (published.status === 'ok' && published.summary) saveLocal('smm.eodSummary', published.summary);
+  }, [published]);
+
+  useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 60_000);
     return () => clearInterval(t);
   }, []);
@@ -102,6 +166,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const value: Store = {
     ready,
     data,
+    published,
     setups,
     now,
     settings,

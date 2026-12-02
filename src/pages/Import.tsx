@@ -6,6 +6,7 @@ import type { MarketData } from '../lib/types';
 import { datasetFreshness, chainFreshness } from '../lib/freshness';
 import { buildSampleZip, buildSampleZipBuffer } from '../data/sample';
 import { Notice, PageHeader } from '../components/ui';
+import { PublishedCard } from '../components/PublishedCard';
 import { Icon } from '../components/Icon';
 import { M } from '../components/Msg';
 
@@ -65,6 +66,7 @@ export function ImportPage() {
   return (
     <div className="page">
       <PageHeader title={t('import.title')} sub={t('import.sub')} back="#/more" />
+      <PublishedCard details />
 
       <section className="card">
         <h2>{t('import.how.title')}</h2>

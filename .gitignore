@@ -3,3 +3,4 @@ dist
 screenshots/*.png
 !screenshots/.keep
 screenshots/*.zip
+public/data/

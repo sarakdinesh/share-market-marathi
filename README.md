@@ -20,6 +20,16 @@ trading terms stay in English exactly as traders see them in Kite (Stop Loss, St
 | Paper Trading Journal | Log trades from a setup or by hand, risk in ₹ and % of capital, close with exit, mood, whether the plan was followed, lesson learned |
 | Options Lab | Presets (Long Call/Put, spreads, Short Straddle, Iron Condor) or legs from today's setup; payoff at expiry and today, Breakeven, max profit/loss, Greeks, Marathi explanations and risk warnings; clearly labelled hypothetical example when no fresh premiums exist |
 
+## Real daily data (NSE / BSE)
+
+The GitHub Pages workflow runs on weekdays at 18:15 and 21:00 IST. It downloads the official end-of-day
+bhavcopy from NSE (or from BSE when NSE has no file) for the NIFTY 50 stocks and the NIFTY 50 / NIFTY BANK
+indices, keeps about one year of daily candles, and publishes them with the app as `data/eod.json`.
+The data file is stored on the `market-data` branch. A weekday with no file on either exchange is recorded
+as a holiday, so the app doesn't warn about stale data on that day. The app loads this file on start-up, and
+it can be turned off in Settings. To track more stocks, add their symbols to `extra` in `data/watchlist.json`.
+Prices belong to NSE/BSE; the data is for learning only.
+
 ## Language system
 
 * All interface text lives in one central catalog: `src/i18n/locales/mr/` (common, screens, setups, charts, tools).

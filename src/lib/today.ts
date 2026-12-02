@@ -7,6 +7,7 @@ import type { SetupResult } from './setups';
 import { sma } from './indicators';
 import { sizeForRisk } from './journal';
 import type { Costs } from './strategy';
+import type { Proof, ProofRule } from './proof';
 
 export type Mood = 'up' | 'down' | 'sideways' | 'unknown';
 
@@ -47,10 +48,35 @@ export interface Pick {
   rr: number;
   confirmsOk: number;
   confirmsTotal: number;
+  /** last year's result of this rule over all stocks */
+  proof?: Proof;
+  /** 3-month return minus NIFTY's, in % points */
+  rs?: number;
+}
+
+const RS_BARS = 63; // about 3 months of sessions
+
+/** Relative Strength: each stock's 3-month return minus the NIFTY 50's, strongest first. */
+export function relativeStrength(data: MarketData): { symbol: string; rs: number; ret: number }[] {
+  const idx = data.datasets.find((d) => d.interval === '1d' && INDEX_CANDIDATES.includes(d.symbol.toUpperCase()));
+  const ret = (bars: { close: number }[]) => (bars.length > RS_BARS ? (bars[bars.length - 1].close / bars[bars.length - 1 - RS_BARS].close - 1) * 100 : null);
+  const base = idx ? ret(idx.bars) ?? 0 : 0;
+  const out: { symbol: string; rs: number; ret: number }[] = [];
+  for (const d of data.datasets) {
+    if (d.interval !== '1d' || d.segment !== 'EQ') continue;
+    const r = ret(d.bars);
+    if (r != null) out.push({ symbol: d.symbol, rs: r - base, ret: r });
+  }
+  return out.sort((a, b) => b.rs - a.rs);
 }
 
 /** Turn matched setups into sized trade ideas, best first. Only setups with Entry/Stop Loss/Target count. */
-export function todayPicks(setups: SetupResult[], costs: Costs, limit = 5): Pick[] {
+export function todayPicks(
+  setups: SetupResult[],
+  costs: Costs,
+  limit = 5,
+  extra: { proofs?: Partial<Record<ProofRule, Proof>>; rs?: Map<string, number> } = {},
+): Pick[] {
   const picks: Pick[] = [];
   for (const s of setups) {
     // Shares only: Futures need lots and margin, which belong in the Advanced section.
@@ -77,9 +103,19 @@ export function todayPicks(setups: SetupResult[], costs: Costs, limit = 5): Pick
       rr: per > 0 ? Math.abs(target - entry) / per : 0,
       confirmsOk: s.confirms.filter((c) => c.ok === true).length,
       confirmsTotal: s.confirms.length,
+      proof: extra.proofs?.[s.rule as ProofRule],
+      rs: extra.rs?.get(s.symbol),
     });
   }
-  picks.sort((a, b) => b.confirmsOk / Math.max(1, b.confirmsTotal) - a.confirmsOk / Math.max(1, a.confirmsTotal) || b.rr - a.rr);
+  // A rule that lost money over the past year goes last, whatever today's chart looks like.
+  const weak = (p: Pick) => (p.proof?.verdict === 'weak' ? 1 : 0);
+  picks.sort(
+    (a, b) =>
+      weak(a) - weak(b) ||
+      b.confirmsOk / Math.max(1, b.confirmsTotal) - a.confirmsOk / Math.max(1, a.confirmsTotal) ||
+      (b.rs ?? 0) - (a.rs ?? 0) ||
+      b.rr - a.rr,
+  );
   return picks.slice(0, limit);
 }
 

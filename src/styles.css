@@ -377,3 +377,16 @@ details summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
 .equity .line.loss { stroke: var(--loss); }
 .size-result .big { font-size: 1.6rem; font-weight: 700; margin: 8px 0 2px; color: var(--accent); }
 .drill-cta { display: flex; flex-direction: column; gap: 2px; text-decoration: none; color: inherit; }
+
+/* पुरावा / आढावा */
+.chips { gap: 6px; margin: 6px 0 2px; }
+.chips .chip { text-decoration: none; }
+.chip.warn { background: var(--warn-bg); color: var(--loss); }
+.verdict.works { color: var(--gain); }
+.verdict.weak { color: var(--loss); }
+.proof-weak { border-left: 4px solid var(--loss); }
+.proof-works { border-left: 4px solid var(--gain); }
+.rs-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.week-nav { align-items: center; gap: 6px; }
+.week-nav .center { text-align: center; }
+.review .focus h3 { margin: 10px 0 4px; font-size: 0.95rem; }

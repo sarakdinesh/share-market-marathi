@@ -1,0 +1,51 @@
+import { t } from '../i18n';
+import { useStore } from '../store';
+import { lessons } from '../content';
+import type { Level } from '../content/types';
+import { PageHeader } from '../components/ui';
+import { Icon } from '../components/Icon';
+
+const LEVELS: Level[] = ['beginner', 'intermediate', 'advanced'];
+
+export function LearnPage() {
+  const { lessonProgress } = useStore();
+  const all = lessons();
+  const done = all.filter((l) => lessonProgress[l.id]?.done).length;
+  return (
+    <div className="page">
+      <PageHeader title={t('learn.title')} sub={t('learn.sub', { done, n: all.length })} />
+      <div className="progress" aria-label={t('learn.progress')}>
+        <div style={{ width: `${(done / all.length) * 100}%` }} />
+      </div>
+      <div className="row wrap">
+        <a className="btn primary" href="#/patterns"><Icon name="logo" />{t('nav.patterns')}</a>
+        <a className="btn ghost" href="#/glossary"><Icon name="search" />{t('nav.glossary')}</a>
+      </div>
+      {LEVELS.map((lv) => (
+        <section key={lv}>
+          <h2 className="level-title">{t(`level.${lv}`)}</h2>
+          <ul className="lesson-list">
+            {all.filter((l) => l.level === lv).map((l) => {
+              const p = lessonProgress[l.id];
+              return (
+                <li key={l.id}>
+                  <a href={`#/learn/${l.id}`} className={p?.done ? 'done' : ''}>
+                    <div className="grow">
+                      <b>{l.title}</b>
+                      <div className="small muted">{l.summary}</div>
+                      <div className="small muted">
+                        {t('learn.minutes', { n: l.minutes })}
+                        {p?.done && ` · ${t('learn.score', { score: p.score ?? 0, n: l.quiz.length })}`}
+                      </div>
+                    </div>
+                    {p?.done ? <Icon name="check" /> : <Icon name="arrow" />}
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}

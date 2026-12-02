@@ -1,0 +1,81 @@
+import { useState } from 'react';
+import { LOCALES, t, type LocaleId } from '../i18n';
+import { useStore } from '../store';
+import { Field, Notice, NumInput, PageHeader } from '../components/ui';
+import type { Costs } from '../lib/strategy';
+
+export function SettingsPage() {
+  const { settings, updateSettings, clearAll, saveJournal } = useStore();
+  const [costs, setCosts] = useState<Costs>(settings.costs);
+  const [saved, setSaved] = useState(false);
+  const [confirm, setConfirm] = useState(false);
+  const setC = (p: Partial<Costs>) => {
+    setSaved(false);
+    setCosts({ ...costs, ...p });
+  };
+  const valid = Object.values(costs).every((v) => Number.isFinite(v) && v >= 0) && costs.capital > 0 && costs.riskPct > 0;
+
+  return (
+    <div className="page">
+      <PageHeader title={t('nav.settings')} back="#/more" />
+      <section className="card">
+        <Field label={t('set.language')} hint={t('set.language.hint')}>
+          <select value={settings.locale} onChange={(e) => updateSettings({ locale: e.target.value as LocaleId })}>
+            {Object.entries(LOCALES).map(([id, l]) => <option key={id} value={id}>{l.name}</option>)}
+          </select>
+        </Field>
+        <p className="small muted">{t('set.timezone')}</p>
+      </section>
+      <section className="card">
+        <h2>{t('set.risk')}</h2>
+        <div className="form-grid">
+          <Field label={t('bt.capital')}><NumInput value={costs.capital} onChange={(v) => setC({ capital: v })} /></Field>
+          <Field label={t('bt.riskPct')} hint={t('set.riskPct.hint')}><NumInput value={costs.riskPct} onChange={(v) => setC({ riskPct: v })} /></Field>
+          <Field label={t('bt.brokerage')}><NumInput value={costs.brokeragePerOrder} onChange={(v) => setC({ brokeragePerOrder: v })} /></Field>
+          <Field label={t('bt.charges')}><NumInput value={costs.chargesPct} onChange={(v) => setC({ chargesPct: v })} /></Field>
+          <Field label={t('bt.slippage')}><NumInput value={costs.slippagePct} onChange={(v) => setC({ slippagePct: v })} /></Field>
+        </div>
+        {!valid && <Notice tone="error">{t('bt.costsInvalid')}</Notice>}
+        <button
+          className="btn primary"
+          disabled={!valid}
+          onClick={() => {
+            updateSettings({ costs });
+            setSaved(true);
+          }}
+        >
+          {t('common.save')}
+        </button>
+        {saved && <Notice tone="ok">{t('set.saved')}</Notice>}
+      </section>
+      <section className="card">
+        <h2>{t('set.data')}</h2>
+        {!confirm ? (
+          <button className="btn danger" onClick={() => setConfirm(true)}>{t('set.clear')}</button>
+        ) : (
+          <>
+            <Notice tone="warn">{t('set.clear.confirm')}</Notice>
+            <div className="row">
+              <button className="btn ghost" onClick={() => setConfirm(false)}>{t('common.cancel')}</button>
+              <button
+                className="btn danger grow"
+                onClick={async () => {
+                  await clearAll();
+                  saveJournal([]);
+                  setConfirm(false);
+                }}
+              >
+                {t('set.clear.yes')}
+              </button>
+            </div>
+          </>
+        )}
+        <button className="btn ghost" onClick={() => updateSettings({ onboarded: false })}>{t('set.replayOnboarding')}</button>
+      </section>
+      <section className="card">
+        <h2>{t('set.about')}</h2>
+        <p>{t('onb.disclaimer')}</p>
+      </section>
+    </div>
+  );
+}

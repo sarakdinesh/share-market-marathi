@@ -1,0 +1,149 @@
+/**
+ * End-to-end check of the full Marathi flow on a phone-sized screen:
+ * first launch → data import → daily setup → chart explanation → options payoff → backtest result.
+ * Also checks: no horizontal page scroll, no raw {placeholders}, Devanagari on every screen,
+ * and no console errors. Screenshots go to ./screenshots.
+ *
+ * Usage: npm run build && npm run e2e
+ */
+import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { mkdirSync } from 'node:fs';
+
+const require = createRequire(import.meta.url);
+const { chromium, devices } = require('playwright');
+
+const PORT = 4179;
+const BASE = `http://localhost:${PORT}/`;
+const OUT = 'screenshots';
+mkdirSync(OUT, { recursive: true });
+
+const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'pipe' });
+await new Promise((res, rej) => {
+  server.stdout.on('data', (d) => d.toString().includes('Local') && res());
+  server.on('exit', (c) => rej(new Error(`preview exited ${c}`)));
+  setTimeout(() => rej(new Error('preview timeout')), 20000);
+});
+
+const failures = [];
+const check = (cond, msg) => {
+  if (!cond) failures.push(msg);
+  console.log(`${cond ? '✓' : '✗'} ${msg}`);
+};
+
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ ...devices['iPhone 13'], locale: 'en-US', timezoneId: 'America/New_York', acceptDownloads: true });
+const page = await ctx.newPage();
+const consoleErrors = [];
+page.on('console', (m) => m.type() === 'error' && consoleErrors.push(m.text()));
+page.on('pageerror', (e) => consoleErrors.push(String(e)));
+
+async function audit(name) {
+  await page.waitForTimeout(250);
+  const r = await page.evaluate(() => ({
+    overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    text: document.body.innerText,
+  }));
+  check(r.overflow <= 1, `${name}: no horizontal page scroll (overflow ${r.overflow}px)`);
+  check(/[ऀ-ॿ]/.test(r.text), `${name}: Marathi (Devanagari) text visible`);
+  check(!/\{[a-z]+(:[a-z]+)?\}/i.test(r.text), `${name}: no raw {placeholders}`);
+  await page.screenshot({ path: `${OUT}/${name}.png`, fullPage: true });
+  return r.text;
+}
+
+// 1. First launch: onboarding in Marathi by default (browser locale is English on purpose)
+await page.goto(BASE);
+await page.getByText('नमस्कार! मराठीतून शेअर बाजार शिकूया').waitFor();
+check((await page.getAttribute('html', 'lang')) === 'mr-IN', 'first launch: html lang is mr-IN');
+await audit('01-onboarding');
+for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'पुढे' }).click();
+await page.getByText('मी हे वाचले आणि समजले.').click();
+await audit('02-onboarding-start');
+await page.getByRole('button', { name: 'माझा स्वतःचा डेटा आयात करा' }).click();
+
+// 2. Data import: a broken CSV first (validation message), then the sample ZIP
+await page.getByRole('heading', { name: 'डेटा आयात' }).waitFor();
+await page.setInputFiles('[data-testid=file-input]', { name: 'TUTA_day.csv', mimeType: 'text/csv', buffer: Buffer.from('Date,Open,Close\n2026-12-01,1,2\n') });
+await page.getByText(/आवश्यक Column सापडले नाहीत: high, low/).waitFor();
+await audit('03-import-error');
+const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'नमुना ZIP डाउनलोड करा' }).click()]);
+const zipPath = `${OUT}/namuna-data.zip`;
+await download.saveAs(zipPath);
+await page.setInputFiles('[data-testid=file-input]', zipPath);
+await page.getByText(/नोंदी यशस्वीपणे आयात झाल्या/).first().waitFor();
+const importText = await audit('04-import-ok');
+check(importText.includes('SAHYADRI') && importText.includes('DEMONIFTY'), 'import: symbols preserved as supplied');
+check(/\d{1,2} [ऀ-ॿ]+ \d{4}/.test(importText), 'import: dates shown in Marathi month names with familiar digits');
+
+// 3. Daily setups
+await page.goto(`${BASE}#/setups`);
+await page.getByRole('heading', { name: 'आजचे Setups' }).waitFor();
+const setupsText = await audit('05-setups');
+check(setupsText.includes('सध्या फक्त दिवसअखेरचा (EOD) डेटा आहे. Intraday Setup पडताळण्यासाठी 15 मिनिटांच्या Candles आयात करा.'), 'setups: EOD-only message for DECCANTECH');
+
+// 4. Chart explanation on the intraday breakout
+await page.goto(`${BASE}#/setups/${encodeURIComponent('pdhBreakout|SAHYADRI')}`);
+await page.getByRole('heading', { name: 'हा चार्ट काय सांगतो' }).waitFor();
+const svg = page.locator('figure.chart svg').first();
+await svg.scrollIntoViewIfNeeded();
+await page.waitForTimeout(500); // let the chart measure its width
+const box = await svg.boundingBox();
+await page.touchscreen.tap(box.x + box.width * 0.7, box.y + box.height * 0.4);
+await page.locator('.chart-tip').waitFor();
+const detail = await audit('06-setup-chart');
+check(/कालचा High ₹[\d,.]+ होता\. आज 09:45 ची 15 मिनिटांची Candle ₹[\d,.]+ वर बंद झाली/.test(detail), 'setup: why-matched sentence follows the writing standard');
+check(detail.includes('खात्री देणाऱ्या अटी') && detail.includes('हा Setup कधी रद्द होईल'), 'setup: confirmations and invalidation shown');
+const tip = await page.locator('.chart-tip').innerText();
+check(/Open[\s\S]*High[\s\S]*Low[\s\S]*Close[\s\S]*Volume/.test(tip) && /[ऀ-ॿ]/.test(tip), 'chart tooltip: English series labels + Marathi sentence');
+const tipBox = await page.locator('.chart-tip').boundingBox();
+check(tipBox.x >= 0 && tipBox.x + tipBox.width <= 390, 'chart tooltip: fits inside the phone width');
+
+// 5. Options payoff from the options setup
+await page.goto(`${BASE}#/setups/${encodeURIComponent('optSpread|DEMONIFTY')}`);
+await page.getByRole('link', { name: 'Options Lab मध्ये Payoff पाहा' }).click();
+await page.getByRole('heading', { name: 'या Payoff चा अर्थ' }).waitFor();
+const psvg = page.locator('figure.chart svg').first();
+await psvg.scrollIntoViewIfNeeded();
+await page.waitForTimeout(500);
+const pbox = await psvg.boundingBox();
+await page.touchscreen.tap(pbox.x + pbox.width * 0.6, pbox.y + pbox.height * 0.5);
+await page.locator('.chart-tip').waitFor();
+const lab = await audit('07-options-payoff');
+check(lab.includes('कमाल तोटा') && lab.includes('Breakeven') && lab.includes('Greeks'), 'options lab: payoff summary, Breakeven and Greeks');
+// Hypothetical example when opened without a setup
+await page.goto(`${BASE}#/options`);
+await page.getByText(/हे काल्पनिक उदाहरण आहे/).waitFor();
+await audit('08-options-hypothetical');
+
+// 6. Backtest result
+await page.goto(`${BASE}#/backtest?strategy=tpl-breakout20&ds=${encodeURIComponent('DECCANTECH|1d')}`);
+await page.getByTestId('bt-result').waitFor();
+const bt = await audit('09-backtest');
+check(/या Backtest मध्ये \d+ व्यवहार झाले\. शुल्क आणि Slippage वजा केल्यानंतरचा निकाल खाली दिला आहे\./.test(bt) || bt.includes('एकही व्यवहार झाला नाही'), 'backtest: Marathi summary sentence');
+
+// Extra screens: lesson with quiz, glossary search, journal from setup
+await page.goto(`${BASE}#/learn/i1-breakout`);
+await page.getByRole('heading', { name: 'प्रश्नमंजुषा' }).waitFor();
+await page.locator('.question').first().locator('.option').nth(0).click();
+await page.locator('.answer').first().waitFor();
+const lesson = await audit('10-lesson-quiz');
+check(lesson.includes('नवीन शब्द'), 'lesson: new terms explained on first appearance');
+await page.goto(`${BASE}#/glossary?q=तोटा`);
+const g = await audit('11-glossary');
+check(g.includes('Stop Loss'), 'glossary: Marathi search finds Stop Loss');
+await page.goto(`${BASE}#/setups/${encodeURIComponent('pdhBreakout|SAHYADRI')}`);
+await page.getByRole('link', { name: 'Paper Trading Journal मध्ये नोंदवा' }).click();
+await page.getByRole('button', { name: 'जतन करा' }).click();
+await page.getByText('उघडे व्यवहार (1)').waitFor();
+await audit('12-journal');
+await page.goto(`${BASE}#/`);
+await audit('13-home');
+
+check(consoleErrors.length === 0, `no console errors${consoleErrors.length ? ': ' + consoleErrors.join(' | ') : ''}`);
+await browser.close();
+server.kill();
+if (failures.length) {
+  console.error(`\n${failures.length} check(s) failed`);
+  process.exit(1);
+}
+console.log('\nAll flow checks passed.');

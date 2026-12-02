@@ -11,6 +11,11 @@ const TOOLS: Item[] = [
   { href: '#/strategy', icon: 'build', title: 'nav.strategy', desc: 'more.strategy' },
   { href: '#/settings', icon: 'gear', title: 'nav.settings', desc: 'more.settings' },
 ];
+const GUIDES: Item[] = [
+  { href: '#/candles', icon: 'logo', title: 'nav.candles', desc: 'more.candles' },
+  { href: '#/intraday', icon: 'radar', title: 'nav.intraday', desc: 'more.intraday' },
+  { href: '#/fno', icon: 'curve', title: 'nav.fno', desc: 'more.fno' },
+];
 const ADVANCED: Item[] = [{ href: '#/options', icon: 'curve', title: 'nav.optionsLab', desc: 'more.options' }];
 
 function Menu({ items }: { items: Item[] }) {
@@ -36,6 +41,8 @@ export function MorePage() {
   return (
     <div className="page">
       <PageHeader title={t('nav.more')} />
+      <h2 className="group-title">{t('more.group.guides')}</h2>
+      <Menu items={GUIDES} />
       <h2 className="group-title">{t('more.group.tools')}</h2>
       <Menu items={TOOLS} />
       <h2 className="group-title">{t('more.group.advanced')}</h2>

@@ -20,13 +20,16 @@ import { PatternsPage } from './pages/Patterns';
 import { PositionSizePage } from './pages/PositionSize';
 import { DrillPage } from './pages/Drill';
 import { ProofPage } from './pages/Proof';
+import { CandleSchoolPage } from './pages/CandleSchool';
+import { IntradayPage } from './pages/IntradayPicks';
+import { FnoStartPage } from './pages/FnoStart';
 import { Icon } from './components/Icon';
 
 const TABS: { path: string; key: MessageKey; icon: string; match: string[] }[] = [
   { path: '/', key: 'nav.today', icon: 'home', match: ['', 'setups', 'proof'] },
   { path: '/journal', key: 'nav.practice', icon: 'journal', match: ['journal'] },
-  { path: '/learn', key: 'nav.learn', icon: 'book', match: ['learn', 'glossary', 'patterns', 'drill'] },
-  { path: '/more', key: 'nav.more', icon: 'grid', match: ['more', 'import', 'strategy', 'backtest', 'settings', 'options', 'size'] },
+  { path: '/learn', key: 'nav.learn', icon: 'book', match: ['learn', 'glossary', 'patterns', 'drill', 'candles'] },
+  { path: '/more', key: 'nav.more', icon: 'grid', match: ['more', 'import', 'strategy', 'backtest', 'settings', 'options', 'size', 'intraday', 'fno'] },
 ];
 
 export function App() {
@@ -78,6 +81,15 @@ export function App() {
       break;
     case 'proof':
       page = <ProofPage />;
+      break;
+    case 'candles':
+      page = <CandleSchoolPage step={Number(route.query.get('step') ?? 0)} />;
+      break;
+    case 'intraday':
+      page = <IntradayPage />;
+      break;
+    case 'fno':
+      page = <FnoStartPage />;
       break;
     case 'drill':
       page = <DrillPage />;

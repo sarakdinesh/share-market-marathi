@@ -15,6 +15,11 @@ export interface JournalEntry {
   lesson?: string;
   mood?: 'calm' | 'fearful' | 'greedy' | 'impatient';
   followedPlan?: boolean;
+  /** 'paper' = practice (default), 'real' = a real trade with real money */
+  mode?: 'paper' | 'real';
+  /** close automatically when daily prices reach the Stop Loss or Target */
+  autoTrack?: boolean;
+  exitReason?: 'stop' | 'target' | 'manual';
 }
 
 export function riskAmount(e: Pick<JournalEntry, 'qty' | 'entry' | 'stop'>): number {

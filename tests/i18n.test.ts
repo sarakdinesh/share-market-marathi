@@ -24,7 +24,7 @@ const ENGLISH_ONLY = new Set([
   'lab.preset.longCall', 'lab.preset.longPut', 'lab.preset.bullCallSpread', 'lab.preset.bearPutSpread', 'lab.preset.shortStraddle',
   'lab.preset.ironCondor', 'lab.iv', 'lab.lots', 'lab.payoff', 'bt.reason.target', 'bt.reason.stop', 'chart.line.entry',
   'chart.line.stop', 'chart.line.target', 'chart.line.sma50', 'fmt.date', 'fmt.datetime', 'home.today', 'tpl.breakout20',
-  'tpl.emaCross', 'jr.result', 'bt.bars', 'setup.opt.summary.bull', 'setup.opt.summary.bear',
+  'tpl.emaCross', 'jr.result', 'bt.bars', 'setup.opt.summary.bull', 'setup.opt.summary.bear', 'today.pick.levels',
 ]);
 
 describe('Marathi catalog', () => {
@@ -44,7 +44,7 @@ describe('Marathi catalog', () => {
 
   it('contains every key referenced in the source code', () => {
     const missing: string[] = [];
-    const prefixes = /^(app|common|nav|more|fmt|month|weekday|interval|segment|status|cat|bias|level|data|onb|home|import|set|learn|lesson|quiz|glossary|setups|rule|setup|chart|explain|payoff|sb|tpl|bt|jr|journal|lab|opt|pat|pattern|eod)\./;
+    const prefixes = /^(app|common|nav|more|fmt|month|weekday|interval|segment|status|cat|bias|level|data|onb|home|import|set|learn|lesson|quiz|glossary|setups|rule|setup|chart|explain|payoff|sb|tpl|bt|jr|journal|lab|opt|pat|pattern|eod|today|path|pr|size|drill)\./;
     for (const f of srcFiles('src')) {
       if (f.includes('locales')) continue;
       const text = readFileSync(f, 'utf8');

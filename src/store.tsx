@@ -3,6 +3,7 @@ import type { MarketData } from './lib/types';
 import { clearMarketData, loadLocal, loadMarketData, mergeMarketData, saveLocal, saveMarketData } from './lib/storage';
 import { DEFAULT_COSTS, STRATEGY_TEMPLATES, type Costs, type Strategy } from './lib/strategy';
 import type { JournalEntry } from './lib/journal';
+import { autoCloseTrades } from './lib/paperAuto';
 import { scanAll, type SetupResult } from './lib/setups';
 import type { LocaleId } from './i18n';
 import { eodToDatasets, isPublishedSource, summarize, type PublishedEod, type PublishedSummary } from './lib/bhavcopy';
@@ -35,6 +36,8 @@ interface Store {
   ready: boolean;
   data: MarketData;
   published: PublishedState;
+  /** practice trades closed automatically since the app opened */
+  autoClosed: number;
   setups: SetupResult[];
   now: number;
   settings: Settings;
@@ -108,6 +111,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     };
   }, [ready, settings.autoMarketData]);
 
+  const [autoClosed, setAutoClosed] = useState(0);
+  // Close practice trades whose Stop Loss or Target was reached on real daily prices.
+  useEffect(() => {
+    if (!ready) return;
+    setJournal((cur) => {
+      const r = autoCloseTrades(cur, data);
+      if (!r.closed.length) return cur;
+      saveLocal('smm.journal', r.entries);
+      setAutoClosed((n) => n + r.closed.length);
+      return r.entries;
+    });
+  }, [ready, data]);
+
   useEffect(() => {
     if (published.status === 'ok' && published.summary) saveLocal('smm.eodSummary', published.summary);
   }, [published]);
@@ -167,6 +183,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     ready,
     data,
     published,
+    autoClosed,
     setups,
     now,
     settings,
